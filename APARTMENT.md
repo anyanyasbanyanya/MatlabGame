@@ -12,7 +12,9 @@ The numeric namespaces are independent. Append new IDs in `ecomaxx_ids.m` and ad
 
 ## Placeholder placement
 
-The written connectivity brief determines the door connections. Room orientation, exact footprints and fixture selection are provisional pending comparison with the original floor plan.
+The authoritative layout and rendering reference is [the apartment pixel art](assets/maps/apartmentPXL.png). Its 1920 × 1440 canvas is landscape (4:3). The table below describes the current provisional implementation.
+
+For the revision, the proposed grid is **24 rows × 32 columns** over the full canvas, including exterior space. This gives square 60 × 60 pixel cells, retains the existing row count and gives the bedroom and bathroom doorways roughly two cells of clearance. The artwork puts the bedroom in the upper left, the bathroom above a short corridor, and the kitchen along the upper and right edges of the living room. The logical grid and collision footprints await review.
 
 | Area | Placement (row, column) |
 | --- | --- |
