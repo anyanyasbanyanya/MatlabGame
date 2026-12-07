@@ -18,7 +18,7 @@ function ecomaxx_game()
 
     % Graphics 
 
-    gameWindow = figure(Name = "Ecomaxx|Prototype", KeyPressFcn=@onKeyPress);
+    gameWindow = figure(Name = "Ecomaxx|Prototype");
     
     mainAx = axes(Parent=gameWindow);
     hold(mainAx, 'on');
@@ -45,26 +45,24 @@ function ecomaxx_game()
         AlphaData = activeMap.objectMap  ~= 0);
 
     player = rectangle(mainAx, ...
-        Position = [playerState.col - 1, ...
-                    playerState.row - 1, 1, 1], ...
+        Position = playerPosition(), ...
         FaceColor=[0.85 0.33 0.1], ...
         EdgeColor='black');
         
 
     % Player Input 
+    gameWindow.KeyPressFcn = @onKeyPress;
 
     function onKeyPress(~, keyPress)
-        switch keyPress.Key
-            case {'d', 'rightarrow'}
-                playerState.col = playerState.col + playerState.speed;
-            case {'a', 'leftarrow'}
-                playerState.col = playerState.col - playerState.speed;
-            case {'w', 'uparrow'}
-                playerState.row = playerState.row + playerState.speed;
-            case {'s', 'downarrow'}
-                playerState.row = playerState.row - playerState.speed;
+        [nextState, moved] = ecomaxx_move_player(playerState, keyPress.Key, activeMap.collisionMap);
+        if moved
+            playerState = nextState;
+            player.Position = playerPosition();
         end
-        player.Position(1:2) = [playerState.col, playerState.row]; 
+    end
+
+    function position = playerPosition()
+        position = [playerState.col - 1, playerState.row - 1, 1, 1];
     end
 
 end
