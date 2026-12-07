@@ -2,50 +2,80 @@ function [apartment, spawn] = ecomaxx_apartment()
     ids = ecomaxx_ids();
     f = ids.floor;
     o = ids.object;
-    floorMap = repmat(f.outside, 24, 18);
-    objectMap = repmat(o.empty, size(floorMap));
+    i = ids.interaction;
+    floorMap = repmat(f.outside, 24, 32);
+    objectMap = zeros(size(floorMap));
 
-    % An outside border surrounds the exterior walls on rows 2/23 and columns 2/17.
-    floorMap(2:23, 2:17) = f.wood;
-    objectMap([2, 23], 2:17) = o.wall;
-    objectMap(2:23, [2, 17]) = o.wall;
+    % Outline in 60-pixel cells, including cells that straddle exterior walls.
+    floorMap(2:10, 3:15) = f.wood;       % bedroom
+    floorMap(1:7, 16:20) = f.tile;       % bathroom
+    floorMap(7:10, 16:19) = f.wood;      % corridor
+    floorMap(11:23, 7:30) = f.wood;      % living room
+    floorMap(9:10, 20:30) = f.wood;      % kitchen projects north
+    floorMap(24, 7:30) = f.wood;
+    floorMap(15:20, 10:20) = f.carpet;
+    objectMap(2, 3:15) = o.wall;
+    objectMap(2:10, [3 15]) = o.wall;
+    objectMap(10, 3:15) = o.wall;
+    objectMap(1, 16:20) = o.wall;
+    objectMap(2:7, [16 20]) = o.wall;
+    objectMap(7, 16:20) = o.wall;
+    objectMap(7:10, 19) = o.wall;
+    objectMap(9, 20:30) = o.wall;
+    objectMap(11, 7:15) = o.wall;
+    objectMap(11:23, 7:8) = o.wall;     % includes projecting west window
+    objectMap(10:24, 30) = o.wall;
+    objectMap(23:24, 7:30) = o.wall;    % bottom wall cuts through row 23
 
-    % Bedroom (left) and bathroom (right), opening onto a common corridor.
-    floorMap(3:9, 11:16) = f.tile;
-    floorMap(5:7, 5:7) = f.carpet;
-    objectMap(3:9, 10) = o.wall;
-    objectMap(10, 3:16) = o.wall;
-    objectMap(10, [7, 13]) = o.empty;
-    floorMap(10, [7, 13]) = f.threshold;
-    objectMap(3:5, 3:4) = o.bed;
-    objectMap(3, 5) = o.lamp;
-    objectMap(3:4, 15:16) = o.shower;
-    objectMap(3, 11) = o.sink;
-    objectMap(8, 16) = o.washer;
+    % Door leaves and frames occupy only part of a cell.
+    objectMap(8, 16) = o.wall;
+    objectMap(9, 15:16) = o.empty;
+    floorMap(9, 15:16) = f.threshold;
+    objectMap(7, 17) = o.empty;
+    floorMap(7, 17) = f.threshold;
+    floorMap(10, 17:18) = f.threshold;
+    objectMap(10, 16) = o.wall;         % west jamb of the corridor opening
+    objectMap(22, 30) = o.entrance;
+    floorMap(22, 30) = f.threshold;
 
-    % Wide corridor opening into the living room, with an east-facing entrance.
-    objectMap(14, [3:7, 11:16]) = o.wall;
-    floorMap(14, 8:10) = f.threshold;
-    objectMap(19, 17) = o.empty;
-    floorMap(19, 17) = f.threshold;
-    floorMap(17:20, 6:11) = f.carpet;
-    objectMap(17:19, 4) = o.sofa;
-    objectMap(18, 8:9) = o.table;
-    objectMap(17, 12) = o.tv;
-    objectMap(22, 13) = o.fridge;
-    objectMap(22, 15) = o.stove;
+    % Bedroom and bathroom fixtures.
+    objectMap(2:5, 11:14) = o.bed;
+    objectMap(5:8, 4:7) = o.chair;
+    objectMap(5:7, 11:12) = o.chair;
+    objectMap(5:8, 13:15) = o.computer;
+    objectMap(2:4, 16:20) = o.shower;
+    objectMap(4:5, 16:17) = o.toilet;
+    objectMap(6:7, 16) = o.sink;
+    objectMap(5:7, 19:20) = o.washer;
 
-    spawn = struct('row', 5, 'col', 5);
+    % Living room and L-shaped kitchen.
+    objectMap(11:13, 9:14) = o.tv;
+    objectMap(15:20, 18:20) = o.sofa;
+    objectMap(20:23, 9:11) = o.chair;
+    objectMap(20:23, 14:18) = o.table;
+    objectMap(9:13, 20:22) = o.fridge;
+    objectMap(10:12, 23:29) = o.counter;
+    objectMap(10:12, 24:25) = o.stove;
+    objectMap(12, 25) = o.oven;
+    objectMap(10:12, 26:29) = o.microwave;
+    objectMap(12:16, 27:30) = o.counter;
+    objectMap(13:14, 27:29) = o.sink;
+
+    interact = zeros(size(floorMap));
+    fixtures = {'bed','computer','shower','toilet','washer','tv','fridge', ...
+                'stove','microwave','oven','entrance','sink'};
+    for k = 1:numel(fixtures)
+        key = fixtures{k};
+        interact(objectMap == o.(key)) = i.(key);
+    end
+    % The approach side of the sink includes the front edge of its cabinet.
+    interact(13:14, 27:29) = i.kitchenSink;
+
     apartment.name = "Apartment";
     apartment.floorMap = floorMap;
     apartment.objectMap = objectMap;
-    apartment.collisionMap = floorMap == f.outside | objectMap ~= o.empty;
-    apartment.interactionMap = zeros(size(floorMap));
-    fixtures = fieldnames(ids.interaction);
-    for k = 1:numel(fixtures)
-        fixture = fixtures{k};
-        if ~strcmp(fixture, 'none')
-            apartment.interactionMap(objectMap == o.(fixture)) = ids.interaction.(fixture);
-        end
-    end
+    apartment.collisionMap = floorMap == f.outside | ...
+                             (objectMap ~= o.empty & objectMap ~= o.entrance);
+    apartment.interactionMap = interact;
+    spawn = struct('row', 8, 'col', 9);
 end

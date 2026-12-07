@@ -30,7 +30,7 @@ function ecomaxx_game()
     mainAx.YDir = "reverse";
     % axis(mainAx, "off");
     
-    ecomaxx_render_map(mainAx, activeMap);
+    overlays = ecomaxx_render_map(mainAx, activeMap);
 
     player = rectangle(mainAx, ...
         Position = playerPosition(), ...
@@ -38,10 +38,24 @@ function ecomaxx_game()
         EdgeColor='black');
         
 
+    if ~isempty(overlays.foreground)
+        children = mainAx.Children;
+        mainAx.Children = [overlays.foreground; children(children ~= overlays.foreground)];
+    end
+
     % Player Input 
     gameWindow.KeyPressFcn = @onKeyPress;
 
     function onKeyPress(~, keyPress)
+        modes = {'f1', 'f2', 'f3', 'f4'};
+        mode = find(strcmp(keyPress.Key, modes), 1);
+        if ~isempty(mode)
+            visibility = {'off', 'on'};
+            overlays.grid.Visible = visibility{1 + (mode == 2)};
+            overlays.collision.Visible = visibility{1 + (mode == 3)};
+            overlays.interaction.Visible = visibility{1 + (mode == 4)};
+            return
+        end
         [nextState, moved] = ecomaxx_move_player(playerState, keyPress.Key, activeMap.collisionMap);
         if moved
             playerState = nextState;
