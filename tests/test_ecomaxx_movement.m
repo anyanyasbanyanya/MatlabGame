@@ -5,7 +5,7 @@ function test_ecomaxx_movement()
     layers = {'floorMap', 'objectMap', 'collisionMap', 'interactionMap'};
     assert(isequal(sort(fieldnames(apartment)), sort([layers, {'name'}]')));
     for k = 1:numel(layers)
-        assert(isequal(size(apartment.(layers{k})), [24, 18]));
+        assert(isequal(size(apartment.(layers{k})), [24, 32]));
     end
     assert(islogical(apartment.collisionMap));
 
