@@ -44,9 +44,24 @@ function ecomaxx_game()
     end
 
     % Player Input 
+    dialogOpen = false;
     gameWindow.KeyPressFcn = @onKeyPress;
 
     function onKeyPress(~, keyPress)
+        if dialogOpen
+            return
+        end
+        if strcmp(keyPress.Key, 'e')
+            nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
+                playerState.row, playerState.col);
+            if ~isempty(nearby)
+                dialogOpen = true;
+                cleanup = onCleanup(@restoreInput);
+                ecomaxx_interact(nearby);
+            end
+            return
+        end
+
         modes = {'f1', 'f2', 'f3', 'f4'};
         mode = find(strcmp(keyPress.Key, modes), 1);
         if ~isempty(mode)
@@ -61,6 +76,14 @@ function ecomaxx_game()
             playerState = nextState;
             player.Position = playerPosition();
         end
+    end
+
+    function restoreInput()
+        if isgraphics(gameWindow)
+            figure(gameWindow);
+            drawnow
+        end
+        dialogOpen = false;
     end
 
     function position = playerPosition()
