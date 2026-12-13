@@ -44,19 +44,18 @@ function ecomaxx_game()
     end
 
     % Player Input 
-    dialogOpen = false;
     gameWindow.KeyPressFcn = @onKeyPress;
 
-    function onKeyPress(~, keyPress)
-        if dialogOpen
+    function onKeyPress(window, keyPress)
+        if isappdata(window, 'EcomaxxDialogOpen')
             return
         end
         if strcmp(keyPress.Key, 'e')
             nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
                 playerState.row, playerState.col);
             if ~isempty(nearby)
-                dialogOpen = true;
-                cleanup = onCleanup(@restoreInput);
+                cleanup = onCleanup(@() restoreInput(window));
+                setappdata(window, 'EcomaxxDialogOpen', true);
                 ecomaxx_interact(nearby);
             end
             return
@@ -78,16 +77,23 @@ function ecomaxx_game()
         end
     end
 
-    function restoreInput()
-        if isgraphics(gameWindow)
-            figure(gameWindow);
-            drawnow
-        end
-        dialogOpen = false;
-    end
-
     function position = playerPosition()
         position = [playerState.col - 1, playerState.row - 1, 1, 1];
     end
 
+end
+
+function restoreInput(window)
+    if isgraphics(window)
+        % Drain queued keys while locked, even if the dialog raised an error.
+        unlock = onCleanup(@() releaseDialogLock(window));
+        figure(window);
+        drawnow
+    end
+end
+
+function releaseDialogLock(window)
+    if isgraphics(window) && isappdata(window, 'EcomaxxDialogOpen')
+        rmappdata(window, 'EcomaxxDialogOpen');
+    end
 end
