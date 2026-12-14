@@ -1,0 +1,14 @@
+function state = ecomaxx_game_state(startMinutes)
+    % Start a single in-memory day. Player coordinates stay in playerState.
+    if nargin == 0
+        startMinutes = 7 * 60;
+    end
+    validateattributes(startMinutes, {'numeric'}, ...
+        {'scalar', 'real', 'finite', 'integer', '>=', 0, '<', 1440});
+    state.day = 1;
+    state.currentLocation = 'apartment';
+    state.timeMinutes = double(startMinutes);
+    state.activityLog = struct('activityId', {}, 'option', {}, 'location', {}, ...
+        'startMinutes', {}, 'endMinutes', {}, 'durationMinutes', {}, ...
+        'engineeringStatus', {}, 'energyKWh', {}, 'waterLitres', {}, 'carbonKgCO2e', {});
+end

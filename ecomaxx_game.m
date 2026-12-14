@@ -8,13 +8,13 @@ function ecomaxx_game()
     % Location Initialization
     
     [locations, spawns] = ecomaxx_locations();
-    currentLocation = 'apartment';
-    activeMap = locations.(currentLocation);
+    state = ecomaxx_game_state();
+    activeMap = locations.(state.currentLocation);
     % DEBUGGING disp(activeMap);
     [mapHeight, mapWidth] = size(activeMap.floorMap);
     
 
-    playerState = spawns.(currentLocation);
+    playerState = spawns.(state.currentLocation);
     playerState.speed = 1;
 
     % Graphics 
@@ -43,6 +43,8 @@ function ecomaxx_game()
         mainAx.Children = [overlays.foreground; children(children ~= overlays.foreground)];
     end
 
+    hud = title(mainAx, hudLabel(), 'Interpreter', 'none');
+
     % Player Input 
     gameWindow.KeyPressFcn = @onKeyPress;
 
@@ -50,13 +52,26 @@ function ecomaxx_game()
         if isappdata(window, 'EcomaxxDialogOpen')
             return
         end
-        if strcmp(keyPress.Key, 'e')
-            nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
-                playerState.row, playerState.col);
-            if ~isempty(nearby)
-                cleanup = onCleanup(@() restoreInput(window));
-                setappdata(window, 'EcomaxxDialogOpen', true);
-                ecomaxx_interact(nearby);
+        showLog = strcmp(keyPress.Key, 'l');
+        if showLog || strcmp(keyPress.Key, 'e')
+            if ~showLog
+                nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
+                    playerState.row, playerState.col);
+                if isempty(nearby)
+                    return
+                end
+            end
+
+            cleanup = onCleanup(@() restoreInput(window));
+            setappdata(window, 'EcomaxxDialogOpen', true);
+            if showLog
+                ecomaxx_show_log(state);
+            else
+                result = ecomaxx_interact(nearby);
+                state = ecomaxx_process_activity(state, result);
+                if isgraphics(hud)
+                    hud.String = hudLabel();
+                end
             end
             return
         end
@@ -75,6 +90,11 @@ function ecomaxx_game()
             playerState = nextState;
             player.Position = playerPosition();
         end
+    end
+
+    function label = hudLabel()
+        label = sprintf('Day %d   |   %s   |   %s', state.day, ...
+            ecomaxx_format_time(state.timeMinutes), state.currentLocation);
     end
 
     function position = playerPosition()
