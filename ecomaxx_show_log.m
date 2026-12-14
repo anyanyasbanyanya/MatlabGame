@@ -1,0 +1,30 @@
+function ecomaxx_show_log(state)
+    % The caller holds the same input lock as for activity dialogs.
+    heading = sprintf('Day %d - Activity log', state.day);
+    entries = state.activityLog;
+    if isempty(entries)
+        uiwait(msgbox('No activities recorded today.', heading, 'modal'));
+        return
+    end
+
+    rows = cell(numel(entries), 5);
+    for k = 1:numel(entries)
+        entry = entries(k);
+        activity = ecomaxx_activity(entry.activityId);
+        rows(k, :) = {activity.name, entry.option, ...
+            ecomaxx_format_time(entry.startMinutes), ...
+            ecomaxx_format_time(entry.endMinutes), entry.durationMinutes};
+    end
+
+    viewer = dialog('Name', heading, 'Position', [0 0 540 300]);
+    movegui(viewer, 'center');
+    uitable('Parent', viewer, 'Position', [10 50 520 240], ...
+        'Data', rows, 'RowName', [], 'ColumnEditable', false(1, 5), ...
+        'ColumnName', {'Activity', 'Option', 'Start', 'End', 'Duration (min)'}, ...
+        'ColumnWidth', {105 145 65 65 110});
+    uicontrol(viewer, 'Style', 'text', 'Position', [10 10 330 22], ...
+        'HorizontalAlignment', 'left', 'String', 'Engineering results: In development');
+    uicontrol(viewer, 'Style', 'pushbutton', 'Position', [440 10 90 30], ...
+        'String', 'Close', 'Callback', @(~, ~) delete(viewer));
+    uiwait(viewer);
+end

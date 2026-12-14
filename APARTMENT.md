@@ -23,9 +23,11 @@ The bathroom's lower-right fixture is provisionally the washer. The cooktop and 
 
 ## Movement and interactions
 
-Move one tile with WASD or the arrow keys. Press **E** to interact on the current tile or one tile up, down, left or right. Letter keys require a compatible keyboard layout. With a Russian layout, use arrows for movement and switch to English for E.
+Move one tile with WASD or the arrow keys. Press **E** to interact on the current tile or one tile up, down, left or right. Letter keys require a compatible keyboard layout. With a Russian layout, use arrows for movement and switch to English for E and L.
 
-With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. Other targets and engineering results show “In development”. The game discards the result after the dialog closes.
+With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. Other targets and engineering results show “In development”. After the confirmation closes, the HUD advances by the selected minutes and the game records one activity. Walking, waiting, cancellations, placeholders and developer views leave the clock and log unchanged.
+
+Press **L** for a read-only activity log. Close it to resume play. The game locks input during both interaction and log dialogs.
 
 ### Module interfaces
 
@@ -33,6 +35,31 @@ With no targets, E does nothing. A single target opens directly. For several tar
 - `ecomaxx_activity(id)` returns the interaction ID, display name, option labels and corresponding minutes in `id`, `name`, `options` and `minutes`. Empty options indicate a placeholder.
 - `ecomaxx_activity_result(activity, choice)` converts a one-based option index to a struct with `activityId` (the interaction ID), `option` (label), `durationMinutes` and `confirmed`. An empty choice leaves the label and duration empty and confirmation false.
 - `ecomaxx_interact(nearby)` handles the MATLAB dialogs. It returns `[]` if no object was selected, an unconfirmed struct for a placeholder or canceled duration, and a confirmed struct on acceptance. Only consume results when `~isempty(result) && result.confirmed`.
+
+### Simulated clock and activity log
+
+- `ecomaxx_game_state()` starts day 1 at 07:00 (420 minutes). Pass an integer from 0 to 1439 to override the start, for example `ecomaxx_game_state(1439)` for 23:59. The game uses `state.currentLocation` to select the apartment map and spawn. Player coordinates remain in `playerState`.
+- `state = ecomaxx_process_activity(state, result)` accepts the result of `ecomaxx_interact`. Empty or unconfirmed results return unchanged state. A confirmed duration must be a finite positive whole number of minutes. Invalid durations raise an error before any update. The processor uses the supplied duration directly and appends one entry to `state.activityLog`.
+- `ecomaxx_format_time(state.timeMinutes)` formats integer minutes since the initial midnight as HH:MM. Hours continue past 23 so a five-minute activity at 23:59 ends at 24:04. Until campaign progression exists, `state.day` remains 1 and the full log stays available in memory. Closing the game ends the session.
+- `ecomaxx_show_log(state)` displays a snapshot in MATLAB and resolves names through `ecomaxx_activity`. The caller holds the input lock. State initialization, processing and formatting also work in GNU Octave without graphics.
+
+### Proposed SE2 interface
+
+Each element of the ordered `state.activityLog` struct array represents one completed activity.
+
+| Field | Meaning or proposed unit |
+| --- | --- |
+| `activityId` | Numeric interaction ID from `ecomaxx_ids` |
+| `option` | Selected option label |
+| `location` | Location key at confirmation |
+| `startMinutes`, `endMinutes` | Integer minutes from the initial midnight |
+| `durationMinutes` | Elapsed minutes |
+| `engineeringStatus` | `'pending'` until engineering results are available |
+| `energyKWh` | Energy in kWh |
+| `waterLitres` | Water in L |
+| `carbonKgCO2e` | Emissions in kg CO₂e |
+
+All three quantities start as `NaN`. Treat them as unavailable and exclude them from consumption estimates until SE2 supplies results.
 
 ## Developer views
 
@@ -56,6 +83,7 @@ addpath('locations', 'tests')
 test_ecomaxx_movement
 test_ecomaxx_apartment
 test_ecomaxx_interactions
+test_ecomaxx_game_state
 ecomaxx_game
 ```
 
@@ -67,3 +95,10 @@ Check the bed, both interior doors, the sofa and the kitchen against F2–F4. Re
 2. At (5, 18), check for Shower, Toilet and Washing machine. Cancel the object list, reopen it, choose Shower and cancel the duration list. Neither cancellation should display a confirmation.
 3. Confirm each shower duration. At (13, 26), repeat for Microwave and check the Kitchen sink placeholder. Verify the selected label and minutes in each confirmation and that engineering results remain pending.
 4. Try repeated E presses and arrow navigation inside the lists. Check that only one dialog appears at a time and the player stays still. Close dialogs with Cancel, the window close button or OK as applicable. Verify that movement and F1–F4 work immediately afterward without clicking the game.
+
+### MATLAB clock and log checks
+
+1. Start a fresh game. Check for Day 1, 07:00 and apartment above the artwork. Press L for the empty message. Walk, change developer views, cancel both types of lists and try a placeholder. Verify 07:00 and an empty log.
+2. Confirm a Short shower and Medium warming. Check that the HUD advances to 07:05 and then 07:08. Press L and verify exactly two rows in that order, with matching start and end times, durations of 5 and 3 minutes, and “In development” for engineering results.
+3. Try editing cells and pressing movement, E and L keys while the viewer is open. Close with the button, reopen and close with the window control. Verify unchanged rows, time and player position, then check keyboard focus and F1–F4 without a mouse click.
+4. Resize the game and verify that the HUD stays clear of the artwork. Review the changed MATLAB files in Code Analyzer, especially the dialog cleanup callbacks.
