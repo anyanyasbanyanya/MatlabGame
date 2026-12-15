@@ -1,10 +1,17 @@
-function state = ecomaxx_game_state(startMinutes)
+function state = ecomaxx_game_state(startMinutes, config)
     % Start a single in-memory day. Player coordinates stay in playerState.
     if nargin == 0
         startMinutes = 7 * 60;
     end
     validateattributes(startMinutes, {'numeric'}, ...
         {'scalar', 'real', 'finite', 'integer', '>=', 0, '<', 1440});
+    if nargin < 2
+        config = ecomaxx_daily_config();
+    end
+    state.config = config;
+    state.phase = 'morning';
+    state.arrivalMinutes = NaN;
+    state.completed = false(size(config.rules));
     state.day = 1;
     state.currentLocation = 'apartment';
     state.timeMinutes = double(startMinutes);

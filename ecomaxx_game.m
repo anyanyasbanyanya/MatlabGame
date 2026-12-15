@@ -45,6 +45,10 @@ function ecomaxx_game()
 
     hud = title(mainAx, hudLabel(), 'Interpreter', 'none');
 
+    % Cover the existing axes on campus so layers and player survive the trip.
+    campus = uicontrol(gameWindow, 'Style', 'text', 'Units', 'normalized', ...
+        'Position', [0 0 1 1], 'Visible', 'off', 'FontSize', 13);
+
     % Player Input 
     gameWindow.KeyPressFcn = @onKeyPress;
 
@@ -52,27 +56,22 @@ function ecomaxx_game()
         if isappdata(window, 'EcomaxxDialogOpen')
             return
         end
-        showLog = strcmp(keyPress.Key, 'l');
-        if showLog || strcmp(keyPress.Key, 'e')
-            if ~showLog
-                nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
-                    playerState.row, playerState.col);
-                if isempty(nearby)
-                    return
-                end
-            end
-
+        if ismember(keyPress.Key, {'l', 't', 'e'})
             cleanup = onCleanup(@() restoreInput(window));
             setappdata(window, 'EcomaxxDialogOpen', true);
-            if showLog
-                ecomaxx_show_log(state);
-            else
-                result = ecomaxx_interact(nearby);
-                state = ecomaxx_process_activity(state, result);
-                if isgraphics(hud)
-                    hud.String = hudLabel();
-                end
+            switch keyPress.Key
+                case 'l'
+                    ecomaxx_show_log(state);
+                case 't'
+                    showResponsibilities();
+                case 'e'
+                    if ~strcmp(state.phase, 'completed')
+                        interact();
+                    end
             end
+            return
+        end
+        if ~strcmp(state.currentLocation, 'apartment') || strcmp(state.phase, 'completed')
             return
         end
 
@@ -92,9 +91,62 @@ function ecomaxx_game()
         end
     end
 
+    function showResponsibilities()
+        [lines, heading] = ecomaxx_responsibility_lines(state);
+        uiwait(msgbox(lines, heading, 'modal'));
+    end
+
+    function interact()
+        atUniversity = strcmp(state.phase, 'university');
+        if atUniversity
+            result = ecomaxx_university(state);
+        else
+            nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
+                playerState.row, playerState.col);
+            [result, finish] = ecomaxx_interact(nearby, state);
+            if finish && isgraphics(gameWindow)
+                state = ecomaxx_finish_day(state, finish);
+                hud.String = hudLabel();
+                showResponsibilities();
+                return
+            end
+        end
+        if ~isgraphics(gameWindow) || isempty(result) || ~result.confirmed
+            return
+        end
+        [state, message] = ecomaxx_process_activity(state, result);
+        if ~isempty(message)
+            uiwait(msgbox(message, 'Activity unavailable', 'modal'));
+            return
+        end
+        hud.String = hudLabel();
+        if strcmp(state.phase, 'university')
+            arrival = 'On time';
+            if state.arrivalMinutes > state.config.deadline
+                arrival = 'Late';
+            end
+            campus.String = {'', 'University (developer placeholder)', hudLabel(), ...
+                sprintf('Arrival %s (%s)   Deadline %s', ...
+                ecomaxx_format_time(state.arrivalMinutes), arrival, ...
+                ecomaxx_format_time(state.config.deadline)), ...
+                'E - University menu    L - Log    T - Responsibilities'};
+            campus.Visible = 'on';
+        elseif atUniversity
+            playerState.row = state.config.returnCell(1);
+            playerState.col = state.config.returnCell(2);
+            player.Position = playerPosition();
+            campus.Visible = 'off';
+        elseif result.activityId > 0
+            activity = ecomaxx_activity(result.activityId);
+            summary = sprintf('%s (%d min)', result.option, result.durationMinutes);
+            uiwait(msgbox({summary, 'Engineering results: In development'}, ...
+                activity.name, 'modal'));
+        end
+    end
+
     function label = hudLabel()
-        label = sprintf('Day %d   |   %s   |   %s', state.day, ...
-            ecomaxx_format_time(state.timeMinutes), state.currentLocation);
+        label = sprintf('Day %d   |   %s   |   %s   |   %s', state.day, ...
+            ecomaxx_format_time(state.timeMinutes), state.currentLocation, state.phase);
     end
 
     function position = playerPosition()
