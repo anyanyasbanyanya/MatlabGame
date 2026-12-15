@@ -1,6 +1,6 @@
 # Task 005 — Daily routines, responsibilities and location transitions
 
-Start `ecomaxx_game` from the repository root in MATLAB. See [apartment controls and tests](APARTMENT.md) for movement, layer views and previous regression checks.
+Start `ecomaxx_game` from the repository root in MATLAB. Choose **Start campaign**, enable developer mode and select an available day. See the [campaign guide](CAMPAIGN.md) and [apartment controls and tests](APARTMENT.md).
 
 ## Play one day
 
@@ -8,7 +8,7 @@ Start `ecomaxx_game` from the repository root in MATLAB. See [apartment controls
 2. Use E at the main entrance to choose transport. You can skip any morning task. Arrival by 09:00 inclusive **and** attending class satisfy on-time attendance. Arriving late leaves campus activities available.
 3. On campus press E for each menu action. Attend class, have lunch and select return to choose transport home. Cancel or close any list to stay put. T and L still work between menus.
 4. Back at (22, 29), use the refrigerator for dinner. The apartment and F1–F4 view are preserved. Only one round trip is available.
-5. Use E at the bed in either apartment phase. Cancel to continue or confirm to freeze the day, even with missing tasks. T reopens the summary and L still works. Completion and satisfying all responsibilities are separate. No pass, score or progression is awarded.
+5. Use E at the bed in either apartment phase. Cancel to continue or confirm to freeze the day, even with missing tasks. T reopens the summary and L still works. Finishing with all mandatory responsibilities unlocks the following day in developer mode. Use **Campaign menu** or **Retry day** to leave the completed attempt.
 
 ## Developer configuration and SE2 integration
 
@@ -34,4 +34,4 @@ Run all five tests as described in APARTMENT.md and review changed MATLAB files 
 
 - Follow the walkthrough with a short shower, bus out and car home. Expect 07:35 arrival, 09:05 return and 09:25 after dinner. Verify seven rows, six marked [DEV], and all six responsibilities complete.
 - Try Cancel and window close on both trips, the campus menu, T, L and the bed. Press keys repeatedly during dialogs. Verify no duplicate rows, no movement behind dialogs and immediate keyboard focus afterward. Check artwork, collision, E/L/T and F1–F4 again after returning.
-- In a fresh game take five long showers and walk to arrive at 09:10. Attend class, have lunch and return. Check late attendance and missing breakfast. Separately end immediately at the bed and confirm the clock stays at 07:00, T and L remain available and E cannot add activities.
+- In a fresh game take five long showers and walk to arrive at 09:10. Attend class, have lunch and return. Check late attendance and missing breakfast. Separately end before taking any activities and confirm the clock stays at 07:00, T and L remain available and E cannot add activities.

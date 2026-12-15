@@ -40,7 +40,7 @@ Press **L** for a read-only activity log. Close it to resume play. The game lock
 
 - `ecomaxx_game_state()` starts day 1 at 07:00 (420 minutes). Pass an integer from 0 to 1439 to override the start, for example `ecomaxx_game_state(1439)` for 23:59. The game uses `state.currentLocation` to select the apartment map and spawn. Player coordinates remain in `playerState`.
 - `state = ecomaxx_process_activity(state, result)` accepts the result of `ecomaxx_interact`. Empty or unconfirmed results return unchanged state. A confirmed duration must be a finite positive whole number of minutes. Invalid durations raise an error before any update. For an available option within the daily boundary the processor uses the supplied duration and appends one entry to `state.activityLog`.
-- `ecomaxx_format_time(state.timeMinutes)` formats integer minutes since the initial midnight as HH:MM. Hours continue past 23 so a five-minute activity at 23:59 ends at 24:04. Until campaign progression exists, `state.day` remains 1 and the full log stays available in memory. Closing the game ends the session.
+- `ecomaxx_format_time(state.timeMinutes)` formats integer minutes since the initial midnight as HH:MM. Hours continue past 23 so a five-minute activity at 23:59 ends at 24:04. The campaign sets `state.day` to the selected day. The full log remains available until you leave the attempt, and finished attempts stay in memory until you exit the main menu. See the [campaign guide](CAMPAIGN.md).
 - `ecomaxx_show_log(state)` displays a snapshot in MATLAB and resolves names through `ecomaxx_resolve_activity`. The caller holds the input lock. State initialization, processing and formatting also work in GNU Octave without graphics.
 
 ### Proposed SE2 interface
@@ -85,6 +85,7 @@ test_ecomaxx_apartment
 test_ecomaxx_interactions
 test_ecomaxx_game_state
 test_ecomaxx_daily_routine
+test_ecomaxx_campaign
 ecomaxx_game
 ```
 
@@ -99,7 +100,7 @@ Check the bed, both interior doors, the sofa and the kitchen against F2–F4. Re
 
 ### MATLAB clock and log checks
 
-1. Start a fresh game. Check for Day 1, 07:00 and apartment above the artwork. Press L for the empty message. Walk, change developer views, cancel both types of lists and try a placeholder. Verify 07:00 and an empty log.
+1. Start a fresh campaign and select Day 1. Check for Day 1, 07:00 and apartment above the artwork. Press L for the empty message. Walk, change developer views, cancel both types of lists and try a placeholder. Verify 07:00 and an empty log.
 2. Confirm a Short shower and Medium warming. Check that the HUD advances to 07:05 and then 07:08. Press L and verify exactly two rows in that order, with matching start and end times, durations of 5 and 3 minutes, and “In development” for engineering results.
 3. Try editing cells and pressing movement, E and L keys while the viewer is open. Close with the button, reopen and close with the window control. Verify unchanged rows, time and player position, then check keyboard focus and F1–F4 without a mouse click.
 4. Resize the game and verify that the HUD stays clear of the artwork. Review the changed MATLAB files in Code Analyzer, especially the dialog cleanup callbacks.
