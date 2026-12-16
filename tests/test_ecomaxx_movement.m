@@ -2,8 +2,8 @@ function test_ecomaxx_movement()
     % Run from the repository root with the tests and locations folders on the path.
     locations = ecomaxx_locations();
     apartment = locations.apartment;
-    layers = {'floorMap', 'objectMap', 'collisionMap', 'interactionMap'};
-    assert(isequal(sort(fieldnames(apartment)), sort([layers, {'name'}]')));
+    layers = {'floorMap'; 'objectMap'; 'collisionMap'; 'interactionMap'};
+    assert(isequal(sort(fieldnames(apartment)), sort([layers; {'name'}])));
     for k = 1:numel(layers)
         assert(isequal(size(apartment.(layers{k})), [24, 32]));
     end

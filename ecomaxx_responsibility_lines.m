@@ -8,6 +8,7 @@ function [lines, heading] = ecomaxx_responsibility_lines(state)
     lines{end+1} = sprintf('University deadline: %s', ...
         ecomaxx_format_time(state.config.deadline));
     rules = state.config.rules;
+    ruleLines = cell(1, numel(rules));
     for k = 1:numel(rules)
         status = 'Incomplete';
         if state.completed(k)
@@ -15,8 +16,9 @@ function [lines, heading] = ecomaxx_responsibility_lines(state)
         elseif rules(k).requiresOnTime && state.arrivalMinutes > state.config.deadline
             status = 'Failed (late)';
         end
-        lines{end+1} = sprintf('%s: %s', rules(k).label, status);
+        ruleLines{k} = sprintf('%s: %s', rules(k).label, status);
     end
+    lines = [lines, ruleLines];
     if strcmp(state.phase, 'completed')
         heading = 'Day completed';
         answers = {'No', 'Yes'};

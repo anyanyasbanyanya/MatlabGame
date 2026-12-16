@@ -1,0 +1,153 @@
+function test_ecomaxx_campaign()
+    campaign = ecomaxx_campaign_state('new', true);
+    days = campaign.days;
+    names = {'A Sustainable Start', 'Every Drop Counts', 'Powering Down', ...
+        'The Green Commute', 'Smart Living', 'Finding Balance', 'The Final Challenge'};
+    themes = {'Introduction', 'Water conservation', 'Electricity conservation', ...
+        'Transportation emissions', 'Appliance efficiency', 'Combined objectives', ...
+        'Overall sustainability'};
+    assert(isequal([days.number], 1:7) && isequal({days.name}, names));
+    assert(isequal({days.theme}, themes) && all([days.startMinutes] == 420));
+    assert(all(arrayfun(@(day) isequal(day.config, ecomaxx_daily_config()), days)));
+    assert(isequal(find(campaign.unlocked), 1) && ~any(campaign.completed));
+    assert(~any(campaign.attemptCounts) && isempty(campaign.history));
+    assert(campaign.developerMode && ~campaign.developerCompleted);
+    assertRejected(campaign, 2, 'Ecomaxx:LockedDay');
+
+    % An early finish is recorded once and leaves the next day locked.
+    [campaign, daily] = ecomaxx_campaign_state('start', campaign, 1);
+    assertFresh(daily, days(1));
+    assertRejected(campaign, 1, 'Ecomaxx:ActiveAttempt');
+    [unchanged, premature] = ecomaxx_campaign_state('finish', campaign, daily);
+    assert(isequaln(unchanged, campaign) && isempty(premature));
+    early = ecomaxx_finish_day(daily, true);
+    [campaign, failed] = ecomaxx_campaign_state('finish', campaign, early);
+    assert(~failed.mandatorySatisfied && ~failed.developerPassed);
+    assert(failed.finalMinutes == 420 && isempty(failed.activityLog));
+    assert(~any([failed.responsibilities.completed]));
+    assert(isequal(find(campaign.unlocked), 1) && ~any(campaign.completed));
+    assert(isscalar(campaign.history) && campaign.attemptCounts(1) == 1);
+    [unchanged, duplicate] = ecomaxx_campaign_state('finish', campaign, early);
+    assert(isequaln(unchanged, campaign) && isempty(duplicate));
+
+    % Abandon a day with a complete routine and verify stale results are ignored.
+    [campaign, daily] = ecomaxx_campaign_state('start', campaign, 1);
+    assertFresh(daily, days(1));
+    abandoned = ecomaxx_finish_day(playRoutine(daily), true);
+    campaign = ecomaxx_campaign_state('abandon', campaign, daily.attemptId);
+    assert(isempty(campaign.activeAttempt) && isscalar(campaign.history));
+    assert(campaign.attemptCounts(1) == 2 && isequal(find(campaign.unlocked), 1));
+
+    % Complete all seven days by playing the actual Task 005 routine each time.
+    for n = 1:numel(days)
+        [campaign, daily] = ecomaxx_campaign_state('start', campaign, n);
+        assertFresh(daily, days(n));
+        if n == 1
+            [unchanged, stale] = ecomaxx_campaign_state('finish', campaign, abandoned);
+            assert(isequaln(unchanged, campaign) && isempty(stale));
+            unchanged = ecomaxx_campaign_state('abandon', campaign, abandoned.attemptId);
+            assert(isequaln(unchanged, campaign));
+        end
+        done = ecomaxx_finish_day(playRoutine(daily), true);
+        [campaign, attempt] = ecomaxx_campaign_state('finish', campaign, done);
+        assert(attempt.developerMode && attempt.developerPassed && attempt.mandatorySatisfied);
+        assert(attempt.day == n && attempt.finalMinutes == 565 && done.timeMinutes == 565);
+        assert(isequaln(attempt.activityLog, done.activityLog) && numel(attempt.activityLog) == 7);
+        assert(all(isnan([attempt.activityLog.energyKWh attempt.activityLog.waterLitres ...
+            attempt.activityLog.carbonKgCO2e])));
+        assert(isequal({attempt.responsibilities.label}, {done.config.rules.label}));
+        assert(all([attempt.responsibilities.completed]));
+        assertUnavailable(attempt);
+        assert(isequal(find(campaign.unlocked), 1:min(n+1, 7)));
+        assert(isequal(find(campaign.completed), 1:n));
+        assert(campaign.developerCompleted == (n == 7));
+    end
+    assertRejected(campaign, 8, '');
+    assert(isequal(campaign.attemptCounts, [3 1 1 1 1 1 1]));
+    assert(isequal([campaign.history.attemptId], [1 3:9]));
+    assert(isequal([campaign.history.day], [1 1:7]));
+    previousHistory = campaign.history;
+
+    % Failed and successful replays both preserve completed progress and history.
+    [campaign, daily] = ecomaxx_campaign_state('start', campaign, 1);
+    assertFresh(daily, days(1));
+    [campaign, failed] = ecomaxx_campaign_state('finish', campaign, ...
+        ecomaxx_finish_day(daily, true));
+    assert(~failed.developerPassed && all(campaign.completed) && all(campaign.unlocked));
+    [campaign, daily] = ecomaxx_campaign_state('start', campaign, 7);
+    [campaign, replay] = ecomaxx_campaign_state('finish', campaign, ...
+        ecomaxx_finish_day(playRoutine(daily), true));
+    assert(replay.developerPassed && all(campaign.completed) && all(campaign.unlocked));
+    assert(campaign.developerCompleted && campaign.attemptCounts(1) == 4);
+    assert(campaign.attemptCounts(7) == 2 && numel(campaign.history) == 10);
+    assert(isequaln(previousHistory, campaign.history(1:numel(previousHistory))));
+
+    % Override one selected day's schedule and verify the retry reuses it.
+    campaign.days(2).startMinutes = 430;
+    campaign.days(2).config.deadline = 470;
+    campaign.days(2).config.activities.breakfast.minutes = 7;
+    campaign.days(2).config.rules(2).label = 'Custom breakfast';
+    [campaign, daily] = ecomaxx_campaign_state('start', campaign, 2);
+    assertFresh(daily, campaign.days(2));
+    daily = take(daily, daily.config.activities.breakfast, 1);
+    assert(daily.completed(2) && daily.timeMinutes == 437);
+    campaign = ecomaxx_campaign_state('abandon', campaign, daily.attemptId);
+    [campaign, daily] = ecomaxx_campaign_state('start', campaign, 2);
+    assertFresh(daily, campaign.days(2));
+
+    % Even satisfying every rule in production cannot substitute for evaluation.
+    production = ecomaxx_campaign_state('new', false);
+    production.days(1).config.rules = production.days(1).config.rules(1);
+    [production, daily] = ecomaxx_campaign_state('start', production, 1);
+    assert(~daily.config.development);
+    ids = ecomaxx_ids();
+    daily = take(daily, ecomaxx_activity(ids.interaction.shower), 1);
+    [production, attempt] = ecomaxx_campaign_state('finish', production, ...
+        ecomaxx_finish_day(daily, true));
+    assert(attempt.mandatorySatisfied && ~attempt.developerPassed && ~attempt.developerMode);
+    assertUnavailable(attempt);
+    assert(~any(production.completed) && isequal(find(production.unlocked), 1));
+    assert(~production.developerCompleted && isscalar(production.history));
+    disp('Campaign progression, retries and attempt history tests passed.');
+end
+
+function assertFresh(daily, definition)
+    assert(daily.day == definition.number && daily.timeMinutes == definition.startMinutes);
+    assert(strcmp(daily.phase, 'morning') && strcmp(daily.currentLocation, 'apartment'));
+    assert(isnan(daily.arrivalMinutes) && isempty(daily.activityLog));
+    assert(isequal(daily.config, definition.config));
+    assert(numel(daily.completed) == numel(definition.config.rules) && ~any(daily.completed));
+end
+
+function done = playRoutine(daily)
+    ids = ecomaxx_ids();
+    a = daily.config.activities;
+    daily = take(daily, ecomaxx_activity(ids.interaction.shower), 1);
+    daily = take(daily, a.breakfast, 1);
+    daily = take(daily, a.outbound, 2);
+    daily = take(daily, a.class, 1);
+    daily = take(daily, a.lunch, 1);
+    daily = take(daily, a.inbound, 3);
+    done = take(daily, a.dinner, 1);
+end
+
+function daily = take(daily, activity, choice)
+    [daily, message] = ecomaxx_process_activity(daily, ecomaxx_activity_result(activity, choice));
+    assert(isempty(message));
+end
+
+function assertUnavailable(attempt)
+    assert(strcmp(attempt.sustainabilityScore, 'Unavailable'));
+    assert(strcmp(attempt.environmentalTarget, 'Unavailable'));
+    assert(strcmp(attempt.productionStatus, 'Unavailable'));
+end
+
+function assertRejected(campaign, day, identifier)
+    try
+        ecomaxx_campaign_state('start', campaign, day);
+    catch exception
+        assert(isempty(identifier) || strcmp(exception.identifier, identifier));
+        return
+    end
+    error('Ecomaxx:TestFailed', 'Day %d should have been rejected.', day);
+end

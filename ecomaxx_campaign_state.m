@@ -1,0 +1,92 @@
+function [campaign, result] = ecomaxx_campaign_state(action, varargin)
+    % In-memory campaign transitions. See CAMPAIGN.md for the interface.
+    result = [];
+    switch action
+        case 'new'
+            campaign = newCampaign(varargin{:});
+        case 'start'
+            [campaign, result] = startAttempt(varargin{:});
+        case 'finish'
+            [campaign, result] = finishAttempt(varargin{:});
+        case 'abandon'
+            campaign = abandonAttempt(varargin{:});
+        otherwise
+            error('Ecomaxx:UnknownCampaignAction', 'Unknown campaign action.');
+    end
+end
+
+function campaign = newCampaign(developerMode)
+    validateattributes(developerMode, {'logical'}, {'scalar'});
+    campaign.days = ecomaxx_campaign_days();
+    campaign.developerMode = developerMode;
+    campaign.developerCompleted = false;
+    campaign.unlocked = false(size(campaign.days));
+    campaign.unlocked(1) = true;
+    campaign.completed = false(size(campaign.days));
+    campaign.attemptCounts = zeros(size(campaign.days));
+    campaign.activeAttempt = [];
+    campaign.history = struct('attemptId', {}, 'day', {}, 'finalMinutes', {}, ...
+        'activityLog', {}, 'responsibilities', {}, 'developerMode', {}, ...
+        'mandatorySatisfied', {}, 'developerPassed', {}, ...
+        'sustainabilityScore', {}, 'environmentalTarget', {}, 'productionStatus', {});
+end
+
+function [campaign, daily] = startAttempt(campaign, dayNumber)
+    validateattributes(dayNumber, {'numeric'}, ...
+        {'scalar', 'real', 'finite', 'integer', '>=', 1, '<=', numel(campaign.days)});
+    if ~campaign.unlocked(dayNumber)
+        error('Ecomaxx:LockedDay', 'Day %d is locked.', dayNumber);
+    end
+    if ~isempty(campaign.activeAttempt)
+        error('Ecomaxx:ActiveAttempt', 'Finish or abandon the current attempt first.');
+    end
+
+    definition = campaign.days(dayNumber);
+    config = definition.config;
+    config.development = config.development && campaign.developerMode;
+    daily = ecomaxx_game_state(definition.startMinutes, config);
+    daily.day = definition.number;
+
+    campaign.attemptCounts(dayNumber) = campaign.attemptCounts(dayNumber) + 1;
+    daily.attemptId = sum(campaign.attemptCounts);
+    campaign.activeAttempt = struct('id', daily.attemptId, 'day', dayNumber);
+end
+
+function [campaign, attempt] = finishAttempt(campaign, daily)
+    attempt = [];
+    active = campaign.activeAttempt;
+    if isempty(active) || ~isfield(daily, 'attemptId') || ...
+            daily.attemptId ~= active.id || daily.day ~= active.day || ...
+            ~strcmp(daily.phase, 'completed')
+        return
+    end
+
+    attempt.attemptId = active.id;
+    attempt.day = active.day;
+    attempt.finalMinutes = daily.timeMinutes;
+    attempt.activityLog = daily.activityLog;
+    attempt.responsibilities = struct('label', {daily.config.rules.label}, ...
+        'completed', num2cell(daily.completed));
+    attempt.developerMode = campaign.developerMode;
+    attempt.mandatorySatisfied = all(daily.completed);
+    attempt.developerPassed = campaign.developerMode && attempt.mandatorySatisfied;
+    attempt.sustainabilityScore = 'Unavailable';
+    attempt.environmentalTarget = 'Unavailable';
+    attempt.productionStatus = 'Unavailable';
+    campaign.history(end + 1) = attempt;
+    campaign.activeAttempt = [];
+
+    if attempt.developerPassed
+        campaign.completed(active.day) = true;
+        if active.day < numel(campaign.days)
+            campaign.unlocked(active.day + 1) = true;
+        end
+        campaign.developerCompleted = all(campaign.completed);
+    end
+end
+
+function campaign = abandonAttempt(campaign, attemptId)
+    if ~isempty(campaign.activeAttempt) && campaign.activeAttempt.id == attemptId
+        campaign.activeAttempt = [];
+    end
+end
