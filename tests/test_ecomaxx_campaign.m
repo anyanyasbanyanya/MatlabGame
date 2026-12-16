@@ -26,7 +26,7 @@ function test_ecomaxx_campaign()
     assert(failed.finalMinutes == 420 && isempty(failed.activityLog));
     assert(~any([failed.responsibilities.completed]));
     assert(isequal(find(campaign.unlocked), 1) && ~any(campaign.completed));
-    assert(numel(campaign.history) == 1 && campaign.attemptCounts(1) == 1);
+    assert(isscalar(campaign.history) && campaign.attemptCounts(1) == 1);
     [unchanged, duplicate] = ecomaxx_campaign_state('finish', campaign, early);
     assert(isequaln(unchanged, campaign) && isempty(duplicate));
 
@@ -35,7 +35,7 @@ function test_ecomaxx_campaign()
     assertFresh(daily, days(1));
     abandoned = ecomaxx_finish_day(playRoutine(daily), true);
     campaign = ecomaxx_campaign_state('abandon', campaign, daily.attemptId);
-    assert(isempty(campaign.activeAttempt) && numel(campaign.history) == 1);
+    assert(isempty(campaign.activeAttempt) && isscalar(campaign.history));
     assert(campaign.attemptCounts(1) == 2 && isequal(find(campaign.unlocked), 1));
 
     % Complete all seven days by playing the actual Task 005 routine each time.
@@ -107,7 +107,7 @@ function test_ecomaxx_campaign()
     assert(attempt.mandatorySatisfied && ~attempt.developerPassed && ~attempt.developerMode);
     assertUnavailable(attempt);
     assert(~any(production.completed) && isequal(find(production.unlocked), 1));
-    assert(~production.developerCompleted && numel(production.history) == 1);
+    assert(~production.developerCompleted && isscalar(production.history));
     disp('Campaign progression, retries and attempt history tests passed.');
 end
 

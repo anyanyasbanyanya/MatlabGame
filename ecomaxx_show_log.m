@@ -13,7 +13,7 @@ function ecomaxx_show_log(state)
         activity = ecomaxx_resolve_activity(state.config, entry.activityId);
         name = activity.name;
         if strcmp(entry.engineeringStatus, 'developer placeholder')
-            name = ['[DEV] ' name];
+            name = sprintf('[DEV] %s', activity.name);
         end
         rows(k, :) = {name, entry.option, ...
             ecomaxx_format_time(entry.startMinutes), ...
