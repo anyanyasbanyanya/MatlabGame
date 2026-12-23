@@ -19,5 +19,5 @@ function state = ecomaxx_game_state(startMinutes, config)
     state.timeMinutes = double(startMinutes);
     state.activityLog = struct('activityId', {}, 'option', {}, 'location', {}, ...
         'startMinutes', {}, 'endMinutes', {}, 'durationMinutes', {}, ...
-        'engineeringStatus', {}, 'energyKWh', {}, 'waterLitres', {}, 'carbonKgCO2e', {});
+        'engineeringStatus', {}, 'energyKWh', {}, 'waterLitres', {}, 'carbonKgCO2e', {}, 'choice', {});
 end

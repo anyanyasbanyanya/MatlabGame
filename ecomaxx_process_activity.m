@@ -17,8 +17,12 @@ function [state, message] = ecomaxx_process_activity(state, result)
     a = config.activities;
     id = result.activityId;
     activity = ecomaxx_resolve_activity(config, id);
-    if isempty(activity) || ~any(strcmp(activity.options, result.option) & ...
-            activity.minutes == duration)
+    if isempty(activity)
+        message = 'Unknown activity or option.';
+        return
+    end
+    selected = strcmp(activity.options, result.option) & activity.minutes == duration;
+    if nnz(selected) ~= 1
         message = 'Unknown activity or option.';
         return
     end
@@ -64,27 +68,15 @@ function [state, message] = ecomaxx_process_activity(state, result)
     entry.waterLitres = NaN;
     entry.carbonKgCO2e = NaN;
 
-    ids = ecomaxx_ids();
-    switch id
-        case ids.interaction.shower
-            kind = 'shower';
-        case ids.interaction.microwave
-            kind = 'microwave';
-        case ids.interaction.tv
-            kind = 'tv';
-        case ids.interaction.computer
-            kind = 'computer';
-        otherwise
-            kind = '';
-    end
-    if ~isempty(kind)
+    entry.choice = [];
+    if id > 0 && ~isempty(activity.kind)
         if ~strcmp(entry.location, 'apartment')
             message = sprintf('%s requires the apartment.', activity.name);
             return
         end
-        % Each timed event takes the validated duration in minutes.
-        event = eco_event(kind, duration, 'home');
-        assert(isequal(event.durationMinutes, duration), 'Timed activity duration mismatch.');
+        entry.choice = activity.choices(selected);
+        event = eco_event(activity.kind, entry.choice, 'home');
+        assert(isequal(event.durationMinutes, duration), 'Activity duration mismatch.');
         eco_check(event.energyKWh, 'electricity');
         eco_check(event.directWaterL, 'direct water');
         eco_check(event.carbonKgCO2e, 'carbon');
