@@ -1,0 +1,50 @@
+parameter,value,unit,source_or_basis,review_status
+fridge_annual_energy,200,kWh/year,EU EPREL example 203 rounded (engineering guide),proposed
+led_count,4,bulbs,SE1 apartment baseline,review
+led_power,10,W,Original ME1 model,review
+microwave_active,1000,W,Original ME1 model,review
+tv_active,120,W,Original ME1 model,review
+computer_active,300,W,Original ME1 model,review
+laptop_active,65,W,Original ME1 model,review
+stove_effective,1500,W,Working simulation assumption,proposed
+oven_effective,1200,W,Working simulation assumption,proposed
+kettle_active,2200,W,Original ME1 model,review
+microwave_standby,2,W,Original ME1 model,review
+tv_standby,3,W,Original ME1 model,review
+computer_standby,5,W,Original ME1 model,review
+grid,0.50,kg CO2e/kWh,Ember 2025 Cyprus benchmark rounded; geography review,proposed
+water_density,1,kg/L,Physical approximation,review
+water_specific_heat,4.186,kJ/kg/K,Physical approximation,review
+inlet_temperature,20,C,Simulation assumption,proposed
+kettle_temperature,100,C,Simulation assumption,review
+kettle_efficiency,0.85,fraction,Simulation assumption,proposed
+kettle_fill_minimum,0.25,L,Working kettle choice,proposed
+kettle_fill_typical,0.585,L,Working kettle choice,proposed
+kettle_fill_full,1.7,L,Working kettle choice,proposed
+shower_temperature,38,C,Simulation assumption,proposed
+shower_efficiency,0.90,fraction,Simulation assumption,proposed
+shower_flow,7.9,L/min,Original ME2 report,review
+sink_flow,3.8,L/min,Original ME2 report,review
+toilet_flush,6,L,US EPA standard rounded,proposed
+toilet_minimum_flushes,4,flushes/day,Simulation assumption,proposed
+dish_basin,7.5,L/session,Original ME2 30 L x 3/12,proposed
+dish_tap_off,9.5,L/session,Original ME2 38 L x 3/12,proposed
+dish_running,35.625,L/session,Original ME2 142.5 L x 3/12,proposed
+produce_prep,5,L/session,Original ME2 report,review
+pasta_water,10,L/kg dry,Original ME2 report,review
+rice_ratio,2,L water/L rice,Original ME2 report,review
+rice_cup_dry_mass,185,g,Original ME2 report,review
+rice_cup_volume,0.25,L,Original ME2 report,review
+tea_lifecycle,30,L/cup,Original ME2 report WFN,review
+coffee_lifecycle,140,L/cup,Original ME2 report WFN,review
+tea_dry_mass,0.002,kg/cup,Simulation serving assumption,proposed
+coffee_dry_mass,0.010,kg/cup,Simulation serving assumption,proposed
+tea_carbon,17.6,kg CO2e/kg,Clark et al proxy via OWID,proposed
+coffee_carbon,16.8,kg CO2e/kg,Clark et al proxy via OWID,proposed
+washer_energy,0.50,kWh/cycle,EU EPREL example rounded,proposed
+washer_water,45,L/cycle,EU EPREL example,proposed
+washer_duration,174,minutes,EU EPREL half-load duration proxy,proposed
+commute_distance,2.5,km one way,Simulation assumption for 30 min walk,proposed
+car,0.170,kg CO2e/passenger-km,UK petrol car benchmark rounded; one occupant,proposed
+bus,0.104,kg CO2e/passenger-km,UK DESNZ 2025 average bus,proposed
+walk,0,kg CO2e/passenger-km,Direct travel boundary,review

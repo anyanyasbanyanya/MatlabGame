@@ -8,6 +8,8 @@ function state = ecomaxx_game_state(startMinutes, config)
     if nargin < 2
         config = ecomaxx_daily_config();
     end
+    projectPath = fileparts(mfilename('fullpath'));
+    addpath(fullfile(projectPath, 'engineering', 'models'));
     state.config = config;
     state.phase = 'morning';
     state.arrivalMinutes = NaN;

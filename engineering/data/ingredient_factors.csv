@@ -1,0 +1,11 @@
+ingredient,lifecycle_L_per_kg,food_kgCO2e_per_kg,evidence
+bread,1300,1.57,See ENGINEERING.md; provisional global proxy
+cheese,5000,23.88,See ENGINEERING.md; provisional global proxy
+tomato,180,2.09,See ENGINEERING.md; provisional global proxy
+eggs,3300,4.67,See ENGINEERING.md; provisional global proxy
+pasta,1900,1.57,See ENGINEERING.md; provisional global proxy
+rice,3400,4.45,See ENGINEERING.md; provisional global proxy
+chicken,4300,9.87,See ENGINEERING.md; provisional global proxy
+vegetables,300,0.53,See ENGINEERING.md; provisional global proxy
+potato,250,0.46,See ENGINEERING.md; provisional global proxy
+beef,15400,99.48,See ENGINEERING.md; provisional global proxy

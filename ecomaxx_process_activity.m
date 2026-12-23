@@ -64,6 +64,24 @@ function [state, message] = ecomaxx_process_activity(state, result)
     entry.waterLitres = NaN;
     entry.carbonKgCO2e = NaN;
 
+    ids = ecomaxx_ids();
+    if id == ids.interaction.shower
+        if ~strcmp(entry.location, 'apartment')
+            message = 'Showering requires the apartment.';
+            return
+        end
+        % The validated Short/Medium/Long choice maps to minutes, not its menu index.
+        event = eco_event('shower', duration, 'home');
+        assert(isequal(event.durationMinutes, duration), 'Shower duration mismatch.');
+        eco_check(event.energyKWh, 'heating electricity');
+        eco_check(event.directWaterL, 'direct water');
+        eco_check(event.carbonKgCO2e, 'carbon');
+        entry.energyKWh = event.energyKWh;
+        entry.waterLitres = event.directWaterL;
+        entry.carbonKgCO2e = event.carbonKgCO2e;
+        entry.engineeringStatus = 'calculated';
+    end
+
     state.timeMinutes = entry.endMinutes;
     state.activityLog(end + 1) = entry;
 

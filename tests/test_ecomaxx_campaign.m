@@ -55,8 +55,12 @@ function test_ecomaxx_campaign()
         assert(attempt.developerMode && attempt.developerPassed && attempt.mandatorySatisfied);
         assert(attempt.day == n && attempt.finalMinutes == 565 && done.timeMinutes == 565);
         assert(isequaln(attempt.activityLog, done.activityLog) && numel(attempt.activityLog) == 7);
-        assert(all(isnan([attempt.activityLog.energyKWh attempt.activityLog.waterLitres ...
-            attempt.activityLog.carbonKgCO2e])));
+        shower = attempt.activityLog(1);
+        expected = eco_event('shower', 5, 'home');
+        assert(isequal([shower.energyKWh shower.waterLitres shower.carbonKgCO2e], ...
+            [expected.energyKWh expected.directWaterL expected.carbonKgCO2e]));
+        fixtures = attempt.activityLog(2:end);
+        assert(all(isnan([fixtures.energyKWh fixtures.waterLitres fixtures.carbonKgCO2e])));
         assert(isequal({attempt.responsibilities.label}, {done.config.rules.label}));
         assert(all([attempt.responsibilities.completed]));
         assertUnavailable(attempt);

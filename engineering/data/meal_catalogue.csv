@@ -1,0 +1,7 @@
+id,name,ingredients,stove_min,oven_min,home_min,campus_min,energy_kWh,direct_L,lifecycle_L,food_kgCO2e,grid_kgCO2e,total_kgCO2e
+1,Cheese & tomato sandwich,bread 100 g; cheese 40 g; tomato 100 g,0,0,10,15,0.0,5.0,348.0,1.3212,0.0,1.3212
+2,Scrambled eggs & bread,bread 80 g; eggs 100 g,5,0,15,15,0.125,0.0,434.0,0.5926,0.0625,0.6551
+3,Tomato pasta,tomato 150 g; pasta 85 g,15,0,25,15,0.375,5.85,188.5,0.44695,0.1875,0.63445
+4,Chicken & rice bowl,rice 75 g; chicken 100 g; vegetables 150 g,25,0,35,15,0.625,5.202702702702703,730.0,1.4002499999999998,0.3125,1.7127499999999998
+5,Baked potato & cheese,cheese 50 g; potato 250 g,0,45,55,15,0.9,5.0,312.5,1.309,0.45,1.759
+6,Beef burger,bread 80 g; tomato 100 g; beef 100 g,15,0,25,15,0.375,5.0,1662.0,10.2826,0.1875,10.4701
