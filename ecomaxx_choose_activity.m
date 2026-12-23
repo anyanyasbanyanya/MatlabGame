@@ -3,7 +3,7 @@ function result = ecomaxx_choose_activity(activity)
     for k = 1:numel(labels)
         labels{k} = ecomaxx_option_label(activity.options{k}, activity.minutes(k));
     end
-    prompt = 'Choose a duration';
+    prompt = 'Choose an option';
     if activity.id < 0
         prompt = 'Developer placeholder - choose an option';
     end

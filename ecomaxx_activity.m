@@ -15,21 +15,21 @@ function activity = ecomaxx_activity(id)
     names{i.microwave} = 'Microwave';
     names{i.oven} = 'Oven';
     names{i.entrance} = 'Main entrance';
-    names{i.kitchenSink} = 'Kitchen sink';
+    names{i.kitchenSink} = 'Wash dishes';
 
     activity.id = id;
     activity.name = names{id};
     activity.options = {};
     activity.minutes = [];
-    switch id
-        case i.shower
-            activity.options = {'Short', 'Medium', 'Long'};
-            activity.minutes = [5 10 20];
-        case i.microwave
-            activity.options = {'Short warming', 'Medium warming', 'Long warming'};
-            activity.minutes = [1 3 5];
-        case {i.tv, i.computer}
-            activity.options = {'30 minutes', '60 minutes', '120 minutes'};
-            activity.minutes = [30 60 120];
+    kinds = cell(size(names));
+    kinds([i.shower i.microwave i.tv i.computer i.sink i.toilet i.kitchenSink i.washer]) = ...
+        {'shower', 'microwave', 'tv', 'computer', 'sink', 'toilet', 'dishwashing', 'washer'};
+    activity.kind = kinds{id};
+    activity.choices = [];
+    if ~isempty(activity.kind)
+        options = eco_options(activity.kind, 'home');
+        activity.options = {options.label};
+        activity.minutes = [options.durationMinutes];
+        activity.choices = [options.choice];
     end
 end
