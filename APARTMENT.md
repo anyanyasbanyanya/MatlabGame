@@ -27,7 +27,7 @@ Move one tile with WASD or the arrow keys. Press **E** to interact on the curren
 
 With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. The fridge, bed and entrance support the [daily routine](DAILY_ROUTINE.md). Remaining targets and engineering results show “In development”. After the confirmation closes, the HUD advances by the selected minutes and the game records one activity. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
 
-Press **L** for a read-only activity log. Close it to resume play. The game locks input during dialogs. Press **T** for responsibilities or the completed day summary.
+Press **L** for a read-only activity log. Close it to resume play. The game locks input during dialogs. Press **T** for responsibilities during play.
 
 ### Module interfaces
 

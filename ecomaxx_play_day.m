@@ -1,7 +1,5 @@
-function destination = ecomaxx_play_day(state, onFinish)
+function state = ecomaxx_play_day(state)
     % Play one fresh attempt. The caller owns campaign state and navigation.
-    destination = 'campaign';
-    completionLines = {};
 
     [locations, spawns] = ecomaxx_locations();
     activeMap = locations.(state.currentLocation);
@@ -42,13 +40,10 @@ function destination = ecomaxx_play_day(state, onFinish)
     uicontrol(gameWindow, 'Style', 'pushbutton', 'Units', 'normalized', ...
         'Position', [0.02 0.015 0.23 0.065], 'String', 'Campaign menu', ...
         'Callback', @(~, ~) dispatch(gameWindow, 'escape'));
-    retry = uicontrol(gameWindow, 'Style', 'pushbutton', 'Units', 'normalized', ...
-        'Position', [0.27 0.015 0.23 0.065], 'String', 'Retry day', ...
-        'Visible', 'off', 'Callback', @(~, ~) dispatch(gameWindow, 'retry'));
-
     gameWindow.WindowKeyPressFcn = @(window, event) dispatch(window, event.Key);
     gameWindow.CloseRequestFcn = @(window, ~) dispatch(window, 'escape');
     gameWindow.Visible = 'on';
+    figure(gameWindow);
     uiwait(gameWindow);
     deleteGameWindow(gameWindow);
 
@@ -56,17 +51,12 @@ function destination = ecomaxx_play_day(state, onFinish)
         if ~isgraphics(window) || isappdata(window, 'EcomaxxDialogOpen')
             return
         end
-        if ismember(key, {'l', 't', 'e', 'escape', 'retry'})
+        if ismember(key, {'l', 't', 'e', 'escape'})
             cleanup = onCleanup(@() restoreInput(window));
             setappdata(window, 'EcomaxxDialogOpen', true);
             switch key
                 case 'escape'
                     leaveDay();
-                case 'retry'
-                    if strcmp(state.phase, 'completed')
-                        destination = 'retry';
-                        delete(window);
-                    end
                 case 'l'
                     ecomaxx_show_log(state);
                 case 't'
@@ -111,7 +101,7 @@ function destination = ecomaxx_play_day(state, onFinish)
 
     function showResponsibilities()
         [lines, heading] = ecomaxx_responsibility_lines(state);
-        uiwait(msgbox([lines, completionLines], heading, 'modal'));
+        uiwait(msgbox(lines, heading, 'modal'));
     end
 
     function interact()
@@ -124,10 +114,7 @@ function destination = ecomaxx_play_day(state, onFinish)
             [result, finish] = ecomaxx_interact(nearby, state);
             if finish && isgraphics(gameWindow)
                 state = ecomaxx_finish_day(state, finish);
-                completionLines = onFinish(state);
-                hud.String = hudLabel();
-                retry.Visible = 'on';
-                showResponsibilities();
+                deleteGameWindow(gameWindow);
                 return
             end
         end

@@ -39,8 +39,10 @@ function test_ecomaxx_campaign()
     assert(campaign.attemptCounts(1) == 2 && isequal(find(campaign.unlocked), 1));
 
     % Complete all seven days by playing the actual Task 005 routine each time.
+    selectedDay = 1;
     for n = 1:numel(days)
-        [campaign, daily] = ecomaxx_campaign_state('start', campaign, n);
+        assert(selectedDay == n);
+        [campaign, daily] = ecomaxx_campaign_state('start', campaign, selectedDay);
         assertFresh(daily, days(n));
         if n == 1
             [unchanged, stale] = ecomaxx_campaign_state('finish', campaign, abandoned);
@@ -58,6 +60,14 @@ function test_ecomaxx_campaign()
         assert(isequal({attempt.responsibilities.label}, {done.config.rules.label}));
         assert(all([attempt.responsibilities.completed]));
         assertUnavailable(attempt);
+        if n < numel(days)
+            selectedDay = navigate(campaign, attempt, {'Next Day'}, 0);
+        else
+            assert(navigate(campaign, attempt, {'Next Day'}, 0) == 0);
+            assert(navigate(campaign, attempt, {'Weekly Report', 'Weekly Report', 'Replay Day'}, 2) == 7);
+        end
+        assert(navigate(campaign, attempt, {''}, 0) == 0);
+        assert(navigate(campaign, attempt, {'Campaign Menu'}, 0) == 0);
         assert(isequal(find(campaign.unlocked), 1:min(n+1, 7)));
         assert(isequal(find(campaign.completed), 1:n));
         assert(campaign.developerCompleted == (n == 7));
@@ -73,6 +83,16 @@ function test_ecomaxx_campaign()
     assertFresh(daily, days(1));
     [campaign, failed] = ecomaxx_campaign_state('finish', campaign, ...
         ecomaxx_finish_day(daily, true));
+    assert(navigate(campaign, failed, {'Next Day'}, 0) == 0);
+    retryDay = navigate(campaign, failed, {'Retry Day'}, 0);
+    [retryCampaign, retry] = ecomaxx_campaign_state('start', campaign, retryDay);
+    assertFresh(retry, days(1));
+    assert(isequaln(retryCampaign.history, campaign.history));
+    [branch, second] = ecomaxx_campaign_state('start', campaign, 2);
+    [branch, success] = ecomaxx_campaign_state('finish', branch, ...
+        ecomaxx_finish_day(playRoutine(second), true));
+    assert(navigate(branch, success, {'Next Day'}, 0) == 3);
+    assert(navigate(branch, success, {'Replay Day'}, 0) == 2);
     assert(~failed.developerPassed && all(campaign.completed) && all(campaign.unlocked));
     [campaign, daily] = ecomaxx_campaign_state('start', campaign, 7);
     [campaign, replay] = ecomaxx_campaign_state('finish', campaign, ...
@@ -150,4 +170,28 @@ function assertRejected(campaign, day, identifier)
         return
     end
     error('Ecomaxx:TestFailed', 'Day %d should have been rejected.', day);
+end
+
+function day = navigate(campaign, attempt, responses, expectedReports)
+    calls = 0;
+    reports = 0;
+    day = ecomaxx_completion_day(campaign, attempt, @choose, @report);
+    assert(calls == numel(responses) && reports == expectedReports);
+
+    function response = choose(buttons)
+        if ~attempt.developerPassed
+            expected = {'Retry Day', 'Campaign Menu'};
+        elseif attempt.day == numel(campaign.days)
+            expected = {'Weekly Report', 'Replay Day', 'Campaign Menu'};
+        else
+            expected = {'Next Day', 'Replay Day', 'Campaign Menu'};
+        end
+        assert(isequal(buttons, expected));
+        calls = calls + 1;
+        response = responses{calls};
+    end
+
+    function report()
+        reports = reports + 1;
+    end
 end
