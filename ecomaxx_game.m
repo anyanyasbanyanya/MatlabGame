@@ -23,7 +23,7 @@ function ecomaxx_game()
                 uiwait(msgbox({ ...
                     'Move with WASD or the arrow keys.', ...
                     'Press E near an object or on campus to interact.', ...
-                    'Press T for responsibilities or the end-of-day summary and L for the log.', ...
+                    'Press T for responsibilities and L for the log.', ...
                     'Use F1-F4 to change apartment views.', ...
                     'Return home and use E at the bed to finish the day.', ...
                     'Use Campaign menu or Esc to leave a day.'}, 'How to play', 'modal'));
@@ -36,29 +36,41 @@ function ecomaxx_game()
         dayNumber = ecomaxx_campaign_menu(campaign);
         while dayNumber > 0
             [campaign, daily] = ecomaxx_campaign_state('start', campaign, dayNumber);
-            destination = ecomaxx_play_day(daily, @recordDay);
-            campaign = ecomaxx_campaign_state('abandon', campaign, daily.attemptId);
-            if ~strcmp(destination, 'retry')
+            daily = ecomaxx_play_day(daily);
+            dayNumber = 0;
+            if strcmp(daily.phase, 'completed')
+                [campaign, attempt] = ecomaxx_campaign_state('finish', campaign, daily);
+                if ~isempty(attempt)
+                    [lines, heading] = ecomaxx_responsibility_lines(daily);
+                    summary = [lines, completionLines(campaign, attempt)];
+                    choose = @(buttons) questdlg(summary, heading, buttons{:}, buttons{1});
+                    dayNumber = ecomaxx_completion_day(campaign, attempt, choose, @showReport);
+                end
+            else
+                campaign = ecomaxx_campaign_state('abandon', campaign, daily.attemptId);
+            end
+            if dayNumber == 0
                 dayNumber = ecomaxx_campaign_menu(campaign);
             end
         end
     end
 
-    function lines = recordDay(daily)
-        [campaign, attempt] = ecomaxx_campaign_state('finish', campaign, daily);
-        lines = {'Production progression: Unavailable'};
-        if isempty(attempt)
-            return
+end
+
+function showReport()
+    uiwait(msgbox('In development', 'Weekly Report', 'modal'));
+end
+
+function lines = completionLines(campaign, attempt)
+    lines = {'Production progression: Unavailable'};
+    if attempt.developerPassed
+        lines{end + 1} = 'Developer-mode completion recorded.';
+        if attempt.day == numel(campaign.days) && campaign.developerCompleted
+            lines{end + 1} = 'Seven-day developer campaign completed!';
+        elseif attempt.day < numel(campaign.days)
+            lines{end + 1} = sprintf('Day %d is unlocked.', attempt.day + 1);
         end
-        if attempt.developerPassed
-            lines{end + 1} = 'Developer-mode completion recorded.';
-            if attempt.day == numel(campaign.days) && campaign.developerCompleted
-                lines{end + 1} = 'Seven-day developer campaign completed!';
-            elseif attempt.day < numel(campaign.days)
-                lines{end + 1} = sprintf('Day %d is unlocked.', attempt.day + 1);
-            end
-        else
-            lines{end + 1} = 'Developer-mode completion requires all mandatory responsibilities.';
-        end
+    else
+        lines{end + 1} = 'Developer-mode completion requires all mandatory responsibilities.';
     end
 end
