@@ -65,15 +65,27 @@ function [state, message] = ecomaxx_process_activity(state, result)
     entry.carbonKgCO2e = NaN;
 
     ids = ecomaxx_ids();
-    if id == ids.interaction.shower
+    switch id
+        case ids.interaction.shower
+            kind = 'shower';
+        case ids.interaction.microwave
+            kind = 'microwave';
+        case ids.interaction.tv
+            kind = 'tv';
+        case ids.interaction.computer
+            kind = 'computer';
+        otherwise
+            kind = '';
+    end
+    if ~isempty(kind)
         if ~strcmp(entry.location, 'apartment')
-            message = 'Showering requires the apartment.';
+            message = sprintf('%s requires the apartment.', activity.name);
             return
         end
-        % The validated Short/Medium/Long choice maps to minutes, not its menu index.
-        event = eco_event('shower', duration, 'home');
-        assert(isequal(event.durationMinutes, duration), 'Shower duration mismatch.');
-        eco_check(event.energyKWh, 'heating electricity');
+        % Each timed event takes the validated duration in minutes.
+        event = eco_event(kind, duration, 'home');
+        assert(isequal(event.durationMinutes, duration), 'Timed activity duration mismatch.');
+        eco_check(event.energyKWh, 'electricity');
         eco_check(event.directWaterL, 'direct water');
         eco_check(event.carbonKgCO2e, 'carbon');
         entry.energyKWh = event.energyKWh;

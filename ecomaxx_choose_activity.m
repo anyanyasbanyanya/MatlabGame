@@ -1,7 +1,7 @@
 function result = ecomaxx_choose_activity(activity)
     labels = cell(size(activity.options));
     for k = 1:numel(labels)
-        labels{k} = sprintf('%s (%d min)', activity.options{k}, activity.minutes(k));
+        labels{k} = ecomaxx_option_label(activity.options{k}, activity.minutes(k));
     end
     prompt = 'Choose a duration';
     if activity.id < 0

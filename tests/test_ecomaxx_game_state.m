@@ -28,15 +28,7 @@ function test_ecomaxx_game_state()
         assert(entry.startMinutes == times(k) && entry.endMinutes == times(k+1));
         assert(state.timeMinutes == entry.endMinutes);
         assert(entry.durationMinutes == durations(k));
-        if activity.id == microwave.id
-            assert(strcmp(entry.engineeringStatus, 'pending'));
-            assert(isnan(entry.energyKWh) && isnan(entry.waterLitres) && isnan(entry.carbonKgCO2e));
-            assert(isequal(ecomaxx_activity_feedback(entry), ...
-                {sprintf('%s (%d min)', entry.option, entry.durationMinutes), ...
-                 'Engineering results: In development'}));
-        else
-            assert(strcmp(entry.engineeringStatus, 'calculated'));
-        end
+        assert(strcmp(entry.engineeringStatus, 'calculated'));
     end
 
     placeholder = ecomaxx_activity(ids.interaction.bed);

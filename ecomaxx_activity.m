@@ -28,5 +28,8 @@ function activity = ecomaxx_activity(id)
         case i.microwave
             activity.options = {'Short warming', 'Medium warming', 'Long warming'};
             activity.minutes = [1 3 5];
+        case {i.tv, i.computer}
+            activity.options = {'30 minutes', '60 minutes', '120 minutes'};
+            activity.minutes = [30 60 120];
     end
 end

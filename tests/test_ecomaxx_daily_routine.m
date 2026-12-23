@@ -20,6 +20,8 @@ function test_ecomaxx_daily_routine()
     assert(isequal(find(morning.completed), 1));
     morning = take(morning, a.breakfast, 1);
     assert(isequal(find(morning.completed), [1 2]));
+    assert(isequal(ecomaxx_activity_feedback(morning.activityLog(end)), ...
+        {'Have breakfast (10 min)', 'Engineering results: In development'}));
     campus = take(morning, a.outbound, 2);
     assert(strcmp(campus.phase, 'university') && strcmp(campus.currentLocation, 'university'));
     assert(campus.arrivalMinutes == 465 && campus.timeMinutes == 465);

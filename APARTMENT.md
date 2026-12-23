@@ -25,7 +25,7 @@ The bathroom's lower-right fixture is provisionally the washer. The cooktop and 
 
 Move one tile with WASD or the arrow keys. Press **E** to interact on the current tile or one tile up, down, left or right. Letter keys require a compatible keyboard layout. With a Russian layout, use arrows for movement and switch to English for E, L and T.
 
-With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. The fridge, bed and entrance support the [daily routine](DAILY_ROUTINE.md). The Shower confirmation shows direct water, heating electricity and electricity-related carbon for that shower. Microwave engineering results and remaining inactive targets show “In development”. After the confirmation closes, the HUD advances by the selected minutes and the game records one activity. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
+With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. Television and Computer each offer 30, 60 and 120 minutes. The fridge, bed and entrance support the [daily routine](DAILY_ROUTINE.md). The Shower confirmation shows direct water, heating electricity and electricity-related carbon for that shower. Microwave, Television and Computer show active electricity (kWh) and electricity-related carbon (kg CO2e). After the confirmation closes, the HUD advances by the selected minutes and the game records one activity. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
 
 Press **L** for a read-only activity log. Close it to resume play. The game locks input during dialogs. Press **T** for responsibilities during play.
 
@@ -54,12 +54,12 @@ Each element of the ordered `state.activityLog` struct array represents one comp
 | `location` | Location key at confirmation |
 | `startMinutes`, `endMinutes` | Integer minutes from the initial midnight |
 | `durationMinutes` | Elapsed minutes |
-| `engineeringStatus` | `'calculated'` for showers, `'pending'` or `'developer placeholder'` otherwise |
+| `engineeringStatus` | `'calculated'` for showers, microwave, TV and computer, `'pending'` or `'developer placeholder'` otherwise |
 | `energyKWh` | Energy in kWh |
 | `waterLitres` | Water in L |
 | `carbonKgCO2e` | Emissions in kg CO₂e |
 
-A confirmed shower stores all three quantities at full precision. Its water field records direct water. Other activities use `NaN` for unavailable quantities.
+A confirmed shower stores all three quantities at full precision. Its water field records direct water. The three timed electric appliances store active electricity and its carbon at full precision, with zero direct water. The daily model accounts for standby.
 
 ## Developer views
 
@@ -97,6 +97,16 @@ Check the bed, both interior doors, the sofa and the kitchen against F2–F4. Re
 2. At (5, 18), check for Shower, Toilet and Washing machine. Cancel the object list, reopen it, choose Shower and cancel the duration list. Neither cancellation should display a confirmation.
 3. Confirm each shower duration. At (13, 26), repeat for Microwave and check the Kitchen sink placeholder. Verify the selected label and minutes in each confirmation and check the units in the Shower dialog (L, kWh and kg CO2e).
 4. Try repeated E presses and arrow navigation inside the lists. Check that only one dialog appears at a time and the player stays still. Close dialogs with Cancel, the window close button or OK as applicable. Verify that movement and F1–F4 work immediately afterward without clicking the game.
+
+### Day 1 timed appliance route
+
+Run `ecomaxx_game` → **Start campaign** → **Enable developer mode** → **Day 1**. Use arrows to reach each (row, column), press **E**, select the option and click **OK**. [Apartment map with target IDs](docs/apartment-overlay.png)
+
+1. From the bedroom spawn, move right to (8, 12). Select **60 minutes** for Computer (ID 9).
+2. Exit via (9, 15) and (10, 17). At (12, 15), select **60 minutes** for Television (ID 6).
+3. Walk along row 14 to column 26, then up to (13, 26). Choose **Microwave** (ID 11) → **Medium warming (3 min)**.
+
+Press **L**. Starting from 07:00, these three rows should end at 08:00, 09:00 and 09:03.
 
 ### MATLAB clock and log checks
 
