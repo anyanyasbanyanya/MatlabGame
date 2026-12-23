@@ -25,7 +25,7 @@ The bathroom's lower-right fixture is provisionally the washer. The cooktop and 
 
 Move one tile with WASD or the arrow keys. Press **E** to interact on the current tile or one tile up, down, left or right. Letter keys require a compatible keyboard layout. With a Russian layout, use arrows for movement and switch to English for E, L and T.
 
-With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. The fridge, bed and entrance support the [daily routine](DAILY_ROUTINE.md). Remaining targets and engineering results show “In development”. After the confirmation closes, the HUD advances by the selected minutes and the game records one activity. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
+With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. The fridge, bed and entrance support the [daily routine](DAILY_ROUTINE.md). The Shower confirmation shows direct water, heating electricity and electricity-related carbon for that shower. Microwave engineering results and remaining inactive targets show “In development”. After the confirmation closes, the HUD advances by the selected minutes and the game records one activity. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
 
 Press **L** for a read-only activity log. Close it to resume play. The game locks input during dialogs. Press **T** for responsibilities during play.
 
@@ -54,12 +54,12 @@ Each element of the ordered `state.activityLog` struct array represents one comp
 | `location` | Location key at confirmation |
 | `startMinutes`, `endMinutes` | Integer minutes from the initial midnight |
 | `durationMinutes` | Elapsed minutes |
-| `engineeringStatus` | `'pending'` or `'developer placeholder'` |
+| `engineeringStatus` | `'calculated'` for showers, `'pending'` or `'developer placeholder'` otherwise |
 | `energyKWh` | Energy in kWh |
 | `waterLitres` | Water in L |
 | `carbonKgCO2e` | Emissions in kg CO₂e |
 
-All three quantities start as `NaN`. Treat them as unavailable and exclude them from consumption estimates until SE2 supplies results.
+A confirmed shower stores all three quantities at full precision. Its water field records direct water. Other activities use `NaN` for unavailable quantities.
 
 ## Developer views
 
@@ -95,12 +95,12 @@ Check the bed, both interior doors, the sofa and the kitchen against F2–F4. Re
 
 1. At spawn (8, 9), press E and check that nothing opens. At (3, 10), verify the bed confirmation opens directly and cancel it.
 2. At (5, 18), check for Shower, Toilet and Washing machine. Cancel the object list, reopen it, choose Shower and cancel the duration list. Neither cancellation should display a confirmation.
-3. Confirm each shower duration. At (13, 26), repeat for Microwave and check the Kitchen sink placeholder. Verify the selected label and minutes in each confirmation and that engineering results remain pending.
+3. Confirm each shower duration. At (13, 26), repeat for Microwave and check the Kitchen sink placeholder. Verify the selected label and minutes in each confirmation and check the units in the Shower dialog (L, kWh and kg CO2e).
 4. Try repeated E presses and arrow navigation inside the lists. Check that only one dialog appears at a time and the player stays still. Close dialogs with Cancel, the window close button or OK as applicable. Verify that movement and F1–F4 work immediately afterward without clicking the game.
 
 ### MATLAB clock and log checks
 
 1. Start a fresh campaign and select Day 1. Check for Day 1, 07:00 and apartment above the artwork. Press L for the empty message. Walk, change developer views, cancel both types of lists and try a placeholder. Verify 07:00 and an empty log.
-2. Confirm a Short shower and Medium warming. Check that the HUD advances to 07:05 and then 07:08. Press L and verify exactly two rows in that order, with matching start and end times, durations of 5 and 3 minutes, and “In development” for engineering results.
+2. Confirm a Short shower and Medium warming. Check that the HUD advances to 07:05 and then 07:08. Press L and verify exactly two rows in that order, with matching start and end times, durations of 5 and 3 minutes respectively.
 3. Try editing cells and pressing movement, E and L keys while the viewer is open. Close with the button, reopen and close with the window control. Verify unchanged rows, time and player position, then check keyboard focus and F1–F4 without a mouse click.
 4. Resize the game and verify that the HUD stays clear of the artwork. Review the changed MATLAB files in Code Analyzer, especially the dialog cleanup callbacks.

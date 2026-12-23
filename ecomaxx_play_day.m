@@ -145,9 +145,8 @@ function state = ecomaxx_play_day(state)
             campus.Visible = 'off';
         elseif result.activityId > 0
             activity = ecomaxx_activity(result.activityId);
-            summary = sprintf('%s (%d min)', result.option, result.durationMinutes);
-            uiwait(msgbox({summary, 'Engineering results: In development'}, ...
-                activity.name, 'modal'));
+            lines = ecomaxx_activity_feedback(state.activityLog(end));
+            uiwait(msgbox(lines, activity.name, 'modal'));
         end
     end
 
