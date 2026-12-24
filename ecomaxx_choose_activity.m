@@ -4,12 +4,12 @@ function result = ecomaxx_choose_activity(activity)
         labels{k} = ecomaxx_option_label(activity.options{k}, activity.minutes(k));
     end
     prompt = 'Choose an option';
-    if activity.id < 0
+    if activity.id < 0 && ~isfield(activity, 'kind')
         prompt = 'Developer placeholder - choose an option';
     end
     [choice, ok] = listdlg('Name', activity.name, ...
         'PromptString', prompt, 'SelectionMode', 'single', ...
-        'ListString', labels, 'ListSize', [310 90]);
+        'ListString', labels, 'ListSize', [310 130]);
     if ~ok
         choice = [];
     end

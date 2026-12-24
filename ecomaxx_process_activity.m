@@ -27,10 +27,16 @@ function [state, message] = ecomaxx_process_activity(state, result)
         return
     end
 
+    calculated = isfield(activity, 'kind') && ~isempty(activity.kind);
+    isMeal = ismember(id, [a.breakfast.id a.lunch.id a.dinner.id]);
     status = 'pending';
     if id < 0
         if ~config.development || ~strcmp(state.phase, activity.phase)
             message = 'Developer activity unavailable in this phase.';
+            return
+        end
+        if isMeal && any([state.activityLog.activityId] == id)
+            message = sprintf('%s already eaten today.', activity.name);
             return
         end
         status = 'developer placeholder';
@@ -69,17 +75,32 @@ function [state, message] = ecomaxx_process_activity(state, result)
     entry.carbonKgCO2e = NaN;
 
     entry.choice = [];
-    if id > 0 && ~isempty(activity.kind)
-        if ~strcmp(entry.location, 'apartment')
-            message = sprintf('%s requires the apartment.', activity.name);
+    entry.lifecycleWaterL = NaN;
+    entry.foodCarbonKgCO2e = NaN;
+    entry.electricityCarbonKgCO2e = NaN;
+    if calculated
+        location = 'home';
+        required = 'apartment';
+        if id == a.lunch.id
+            location = 'campus';
+            required = 'university';
+        end
+        if ~strcmp(entry.location, required)
+            message = sprintf('%s requires the %s.', activity.name, required);
             return
         end
         entry.choice = activity.choices(selected);
-        event = eco_event(activity.kind, entry.choice, 'home');
+        event = eco_event(activity.kind, entry.choice, location);
         assert(isequal(event.durationMinutes, duration), 'Activity duration mismatch.');
         eco_check(event.energyKWh, 'electricity');
         eco_check(event.directWaterL, 'direct water');
         eco_check(event.carbonKgCO2e, 'carbon');
+        eco_check(event.lifecycleWaterL, 'lifecycle water');
+        eco_check(event.foodCarbonKgCO2e, 'food carbon');
+        eco_check(event.electricityCarbonKgCO2e, 'electricity carbon');
+        entry.lifecycleWaterL = event.lifecycleWaterL;
+        entry.foodCarbonKgCO2e = event.foodCarbonKgCO2e;
+        entry.electricityCarbonKgCO2e = event.electricityCarbonKgCO2e;
         entry.energyKWh = event.energyKWh;
         entry.waterLitres = event.directWaterL;
         entry.carbonKgCO2e = event.carbonKgCO2e;
@@ -87,6 +108,9 @@ function [state, message] = ecomaxx_process_activity(state, result)
     end
 
     state.timeMinutes = entry.endMinutes;
+    if ~isfield(state.activityLog, 'lifecycleWaterL')
+        state.activityLog = upgradeLog(state.activityLog, entry);
+    end
     state.activityLog(end + 1) = entry;
 
     rules = config.rules;
@@ -102,5 +126,22 @@ function [state, message] = ecomaxx_process_activity(state, result)
         case 'return'
             state.currentLocation = 'apartment';
             state.phase = 'evening';
+    end
+end
+
+function log = upgradeLog(log, entry)
+    % Task 004 calculated only water fixtures and electric appliances.
+    if isempty(log)
+        log = entry([]);
+        return
+    end
+    for k = 1:numel(log)
+        component = NaN;
+        if strcmp(log(k).engineeringStatus, 'calculated')
+            component = 0;
+        end
+        log(k).lifecycleWaterL = component;
+        log(k).foodCarbonKgCO2e = component;
+        log(k).electricityCarbonKgCO2e = log(k).carbonKgCO2e;
     end
 end

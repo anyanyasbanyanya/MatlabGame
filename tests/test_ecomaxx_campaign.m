@@ -53,13 +53,15 @@ function test_ecomaxx_campaign()
         done = ecomaxx_finish_day(playRoutine(daily), true);
         [campaign, attempt] = ecomaxx_campaign_state('finish', campaign, done);
         assert(attempt.developerMode && attempt.developerPassed && attempt.mandatorySatisfied);
-        assert(attempt.day == n && attempt.finalMinutes == 565 && done.timeMinutes == 565);
+        assert(attempt.day == n && attempt.finalMinutes == 555 && done.timeMinutes == 555);
         assert(isequaln(attempt.activityLog, done.activityLog) && numel(attempt.activityLog) == 7);
         shower = attempt.activityLog(1);
         expected = eco_event('shower', 5, 'home');
         assert(isequal([shower.energyKWh shower.waterLitres shower.carbonKgCO2e], ...
             [expected.energyKWh expected.directWaterL expected.carbonKgCO2e]));
-        fixtures = attempt.activityLog(2:end);
+        meals = attempt.activityLog([2 5 7]);
+        assert(isequal([meals.choice], [1 1 1]) && all(isfinite([meals.foodCarbonKgCO2e])));
+        fixtures = attempt.activityLog([3 4 6]);
         assert(all(isnan([fixtures.energyKWh fixtures.waterLitres fixtures.carbonKgCO2e])));
         assert(isequal({attempt.responsibilities.label}, {done.config.rules.label}));
         assert(all([attempt.responsibilities.completed]));
@@ -109,12 +111,13 @@ function test_ecomaxx_campaign()
     % Override one selected day's schedule and verify the retry reuses it.
     campaign.days(2).startMinutes = 430;
     campaign.days(2).config.deadline = 470;
-    campaign.days(2).config.activities.breakfast.minutes = 7;
-    campaign.days(2).config.rules(2).label = 'Custom breakfast';
+    campaign.days(2).config.activities.class.minutes = 7;
+    campaign.days(2).config.rules(3).label = 'Custom class';
     [campaign, daily] = ecomaxx_campaign_state('start', campaign, 2);
     assertFresh(daily, campaign.days(2));
-    daily = take(daily, daily.config.activities.breakfast, 1);
-    assert(daily.completed(2) && daily.timeMinutes == 437);
+    daily = take(daily, daily.config.activities.outbound, 2);
+    daily = take(daily, daily.config.activities.class, 1);
+    assert(daily.completed(3) && daily.timeMinutes == 457);
     campaign = ecomaxx_campaign_state('abandon', campaign, daily.attemptId);
     [campaign, daily] = ecomaxx_campaign_state('start', campaign, 2);
     assertFresh(daily, campaign.days(2));

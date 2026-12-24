@@ -1,0 +1,98 @@
+function test_ecomaxx_meals()
+    morning = ecomaxx_game_state();
+    ids = ecomaxx_ids();
+    morning = take(morning, ecomaxx_activity(ids.interaction.microwave), 2);
+    morning = take(morning, ecomaxx_activity(ids.interaction.kitchenSink), 3);
+    a = morning.config.activities;
+    campus = take(morning, a.outbound, 2);
+    campus = take(campus, a.class, 1);
+    evening = take(campus, a.inbound, 3);
+    starts = {morning, campus, evening};
+    slots = {a.breakfast, a.lunch, a.dinner};
+    locations = {'apartment', 'university', 'apartment'};
+    meals = eco_meals();
+    components = {'lifecycleWaterL','foodCarbonKgCO2e','electricityCarbonKgCO2e'};
+
+    for s = 1:numel(slots)
+        slot = slots{s};
+        before = starts{s};
+        assert(isequal(slot.choices, 1:6) && isequal(slot.options, {meals.name}));
+        for k = 1:6
+            recipe = meals(k);
+            duration = recipe.homeMinutes;
+            if s == 2
+                duration = 15;
+            end
+            result = ecomaxx_activity_result(slot, k);
+            [after, msg] = ecomaxx_process_activity(before, result);
+            assert(isempty(msg) && after.timeMinutes == before.timeMinutes + duration);
+            assert(isequaln(after.activityLog(1:end-1), before.activityLog));
+            row = after.activityLog(end);
+            assert(row.choice == recipe.id && row.activityId == slot.id);
+            assert(strcmp(row.option, recipe.name) && strcmp(row.location, locations{s}));
+            assert(row.durationMinutes == duration && row.startMinutes == before.timeMinutes);
+            assert(row.endMinutes == after.timeMinutes && strcmp(row.engineeringStatus, 'calculated'));
+            actual = [row.energyKWh row.waterLitres row.lifecycleWaterL row.foodCarbonKgCO2e ...
+                row.electricityCarbonKgCO2e row.carbonKgCO2e];
+            expected = [recipe.energyKWh recipe.directWaterL recipe.lifecycleWaterL ...
+                recipe.foodCarbonKgCO2e recipe.electricityCarbonKgCO2e recipe.carbonKgCO2e];
+            assert(all(abs(expected - actual) < 1e-10));
+            if recipe.id == 3
+                assert(all(abs(actual - [0.375 5.85 188.5 0.44695 0.1875 0.63445]) < 1e-10));
+                assert(duration == 25 || (s == 2 && duration == 15));
+            end
+            assert(isequal(after.completed & ~before.completed, [before.config.rules.activityId] == slot.id));
+            assert(isequal(ecomaxx_activity_feedback(row), ...
+                {sprintf('%s (%d min)', recipe.name, duration), ...
+                 sprintf('Electricity: %g kWh', expected(1)), ...
+                 sprintf('Direct water: %g L', expected(2)), ...
+                 sprintf('Lifecycle water: %g L', expected(3)), ...
+                 sprintf('Total meal carbon: %g kg CO2e', expected(6))}));
+            rejected(after, ecomaxx_activity_result(slot, mod(k,6) + 1));
+        end
+        cancelled = ecomaxx_activity_result(slot, []);
+        assert(isequaln(before, ecomaxx_process_activity(before, cancelled)));
+        invalid = result;
+        invalid.option = 'Unknown recipe';
+        rejected(before, invalid);
+        invalid = result;
+        invalid.durationMinutes = result.durationMinutes + 1;
+        rejected(before, invalid);
+        rejected(starts{mod(s,3)+1}, result);
+        misplaced = before;
+        misplaced.currentLocation = 'university';
+        if s == 2
+            misplaced.currentLocation = 'apartment';
+        end
+        rejected(misplaced, result);
+        late = before;
+        reserve = 0;
+        if s == 2
+            reserve = min(a.inbound.minutes);
+        end
+        late.timeMinutes = late.config.cutoff - result.durationMinutes - reserve + 1;
+        rejected(late, result);
+    end
+
+    % Appending to a Task 004 log preserves both calculated and pending rows.
+    legacy = campus;
+    legacy.activityLog = rmfield(campus.activityLog, components);
+    updated = take(legacy, a.lunch, 3);
+    assert(isequaln(updated.activityLog(1:end-1), campus.activityLog));
+    for k = 3:4
+        row = updated.activityLog(k);
+        assert(all(isnan([row.energyKWh row.waterLitres row.carbonKgCO2e ...
+            row.lifecycleWaterL row.foodCarbonKgCO2e row.electricityCarbonKgCO2e])));
+    end
+    disp('All 18 meal choices, feedback, rejection and log compatibility checks passed.');
+end
+
+function next = take(state, activity, choice)
+    [next, msg] = ecomaxx_process_activity(state, ecomaxx_activity_result(activity, choice));
+    assert(isempty(msg) && numel(next.activityLog) == numel(state.activityLog) + 1);
+end
+
+function rejected(state, result)
+    [next, msg] = ecomaxx_process_activity(state, result);
+    assert(~isempty(msg) && isequaln(state, next));
+end
