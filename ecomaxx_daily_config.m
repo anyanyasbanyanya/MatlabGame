@@ -1,5 +1,7 @@
 function config = ecomaxx_daily_config()
-    % Developer fixtures for a single playable day. No engineering estimates.
+    % Routine slots keep their game IDs independently of engineering choices.
+    projectPath = fileparts(mfilename('fullpath'));
+    addpath(fullfile(projectPath, 'engineering', 'models'));
     config.development = true;
     config.deadline = 9 * 60;
     config.cutoff = 26 * 60;
@@ -7,12 +9,12 @@ function config = ecomaxx_daily_config()
 
     modes = {'Walking', 'Bus', 'Car'};
     travelMinutes = [30 20 15];
-    a.breakfast = fixture(-1, 'Breakfast', 'morning', {'Have breakfast'}, 10);
+    a.breakfast = meal(-1, 'Breakfast', 'morning', 'home');
     a.outbound = fixture(-2, 'To university', 'morning', modes, travelMinutes);
     a.class = fixture(-3, 'Class', 'university', {'Attend class'}, 60);
-    a.lunch = fixture(-4, 'Lunch', 'university', {'Have lunch'}, 15);
+    a.lunch = meal(-4, 'Lunch', 'university', 'campus');
     a.inbound = fixture(-5, 'To apartment', 'university', modes, travelMinutes);
-    a.dinner = fixture(-6, 'Dinner', 'evening', {'Have dinner'}, 20);
+    a.dinner = meal(-6, 'Dinner', 'evening', 'home');
     config.activities = a;
 
     ids = ecomaxx_ids();
@@ -28,4 +30,12 @@ end
 function activity = fixture(id, name, phase, options, minutes)
     activity = struct('id', id, 'name', name, 'phase', phase, ...
         'options', {options}, 'minutes', minutes);
+end
+
+function activity = meal(id, name, phase, location)
+    kind = lower(name);
+    options = eco_options(kind, location);
+    activity = fixture(id, name, phase, {options.label}, [options.durationMinutes]);
+    activity.kind = kind;
+    activity.choices = [options.choice];
 end

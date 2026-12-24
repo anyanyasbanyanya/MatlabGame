@@ -20,8 +20,7 @@ function test_ecomaxx_daily_routine()
     assert(isequal(find(morning.completed), 1));
     morning = take(morning, a.breakfast, 1);
     assert(isequal(find(morning.completed), [1 2]));
-    assert(isequal(ecomaxx_activity_feedback(morning.activityLog(end)), ...
-        {'Have breakfast (10 min)', 'Engineering results: In development'}));
+    assert(strcmp(morning.activityLog(end).option, 'Cheese & tomato sandwich'));
     campus = take(morning, a.outbound, 2);
     assert(strcmp(campus.phase, 'university') && strcmp(campus.currentLocation, 'university'));
     assert(campus.arrivalMinutes == 465 && campus.timeMinutes == 465);
@@ -47,7 +46,7 @@ function test_ecomaxx_daily_routine()
     unchanged(home, a.outbound, 1);
     unchanged(home, a.breakfast, 1);
     home = take(home, a.dinner, 1);
-    assert(all(home.completed) && home.timeMinutes == 575);
+    assert(all(home.completed) && home.timeMinutes == 565);
     assert(isequaln(home, ecomaxx_finish_day(home, false)));
     done = ecomaxx_finish_day(home, true);
     assert(strcmp(done.phase, 'completed') && all(done.completed));
@@ -63,8 +62,12 @@ function test_ecomaxx_daily_routine()
         entry = done.activityLog(k);
         activity = ecomaxx_resolve_activity(config, entry.activityId);
         assert(entry.activityId < 0 && ~isempty(activity.name));
-        assert(strcmp(entry.engineeringStatus, 'developer placeholder'));
-        assert(all(isnan([entry.energyKWh entry.waterLitres entry.carbonKgCO2e])));
+        if ismember(entry.activityId, [a.breakfast.id a.lunch.id a.dinner.id])
+            assert(strcmp(entry.engineeringStatus, 'calculated'));
+        else
+            assert(strcmp(entry.engineeringStatus, 'developer placeholder'));
+            assert(all(isnan([entry.energyKWh entry.waterLitres entry.carbonKgCO2e])));
+        end
         assert(entry.startMinutes == done.activityLog(k-1).endMinutes);
     end
     assert(numel(unique([done.activityLog(3:8).activityId])) == 6);
@@ -100,14 +103,15 @@ function test_ecomaxx_daily_routine()
     assert(ismember(ids.interaction.entrance, nearby));
 
     custom = config;
-    custom.activities.breakfast.id = -99;
-    custom.activities.breakfast.minutes = 7;
-    custom.activities.breakfast.options = {'Test only'};
-    custom.rules(2).activityId = custom.activities.breakfast.id;
+    custom.activities.class.id = -99;
+    custom.activities.class.minutes = 7;
+    custom.activities.class.options = {'Test only'};
+    custom.rules(3).activityId = custom.activities.class.id;
     customState = ecomaxx_game_state(420, custom);
-    unchanged(customState, a.breakfast, 1);
-    customState = take(customState, custom.activities.breakfast, 1);
-    assert(customState.completed(2) && customState.timeMinutes == 427);
+    customState = take(customState, a.outbound, 1);
+    unchanged(customState, a.class, 1);
+    customState = take(customState, custom.activities.class, 1);
+    assert(customState.completed(3) && customState.timeMinutes == 457);
 
     config.development = false;
     disabled = ecomaxx_game_state(420, config);
