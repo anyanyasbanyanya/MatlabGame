@@ -23,7 +23,6 @@ function [lines, heading] = ecomaxx_responsibility_lines(state)
         heading = 'Day completed';
         answers = {'No', 'Yes'};
         lines{end+1} = ['All mandatory responsibilities satisfied: ' answers{1+all(state.completed)}];
-        lines{end+1} = 'Engineering results: In development';
         lines{end+1} = 'Sustainability score: In development';
     end
 end

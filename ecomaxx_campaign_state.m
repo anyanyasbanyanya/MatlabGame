@@ -28,7 +28,7 @@ function campaign = newCampaign(developerMode)
     campaign.history = struct('attemptId', {}, 'day', {}, 'finalMinutes', {}, ...
         'activityLog', {}, 'responsibilities', {}, 'developerMode', {}, ...
         'mandatorySatisfied', {}, 'developerPassed', {}, ...
-        'sustainabilityScore', {}, 'environmentalTarget', {}, 'productionStatus', {});
+        'sustainabilityScore', {}, 'environmentalTarget', {}, 'productionStatus', {}, 'footprint', {});
 end
 
 function [campaign, daily] = startAttempt(campaign, dayNumber)
@@ -73,7 +73,15 @@ function [campaign, attempt] = finishAttempt(campaign, daily)
     attempt.sustainabilityScore = 'Unavailable';
     attempt.environmentalTarget = 'Unavailable';
     attempt.productionStatus = 'Unavailable';
-    campaign.history(end + 1) = attempt;
+    attempt.footprint = ecomaxx_attempt_footprint(daily.activityLog, daily.config);
+    if isempty(campaign.history)
+        campaign.history = attempt;
+    else
+        if ~isfield(campaign.history, 'footprint')
+            [campaign.history.footprint] = deal([]);
+        end
+        campaign.history(end + 1) = attempt;
+    end
     campaign.activeAttempt = [];
 
     if attempt.developerPassed
