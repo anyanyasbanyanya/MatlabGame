@@ -16,6 +16,7 @@ function dayNumber = ecomaxx_campaign_menu(campaign)
     uicontrol(window, 'Style', 'text', 'Position', [15 330 610 22], ...
         'HorizontalAlignment', 'left', 'FontWeight', 'bold', 'String', progress);
 
+    report = ecomaxx_campaign_report(campaign.history);
     for n = 1:count
         day = campaign.days(n);
         y = 290 - 39 * (n - 1);
@@ -32,6 +33,9 @@ function dayNumber = ecomaxx_campaign_menu(campaign)
         end
         label = sprintf('Day %d  |  %s  |  %s\n%s  |  Attempts %d', ...
             day.number, day.name, day.theme, status, campaign.attemptCounts(n));
+        if campaign.completed(n)
+            label = sprintf('%s  |  Best: %.2f / 100', label, report.bestScores(n));
+        end
         uicontrol(window, 'Style', 'text', 'Position', [15 y 505 34], ...
             'HorizontalAlignment', 'left', 'String', label);
         uicontrol(window, 'Style', 'pushbutton', 'Position', [520 y+5 105 27], ...
