@@ -38,9 +38,7 @@ function [result, finish] = ecomaxx_interact(nearby, state, picker)
                 uiwait(msgbox('Already home for the evening.', activity.name, 'modal'));
                 return
             end
-            if state.config.development
-                activity = a.outbound;
-            end
+            activity = a.outbound;
         case i.fridge
             return
         case {i.stove, i.oven}

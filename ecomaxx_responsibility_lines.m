@@ -20,9 +20,8 @@ function [lines, heading] = ecomaxx_responsibility_lines(state)
     end
     lines = [lines, ruleLines];
     if strcmp(state.phase, 'completed')
-        heading = 'Day completed';
+        heading = sprintf('Day %d result',state.day);
         answers = {'No', 'Yes'};
         lines{end+1} = ['All mandatory responsibilities satisfied: ' answers{1+all(state.completed)}];
-        lines{end+1} = 'Sustainability score: In development';
     end
 end

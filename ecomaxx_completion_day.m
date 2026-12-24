@@ -2,11 +2,13 @@ function dayNumber = ecomaxx_completion_day(campaign, attempt, choose, showRepor
     % Resolve one recorded attempt. Zero returns to the campaign selector.
     day = attempt.day;
     buttons = {'Retry Day', 'Campaign Menu'};
-    if attempt.developerPassed
+    campaign = ecomaxx_campaign_state('progress',campaign);
+    if isfield(attempt,'evaluation') && isfield(attempt.evaluation,'passed') && ...
+            isequal(attempt.evaluation.passed,true)
         buttons = {'Replay Day', 'Campaign Menu'};
-        if day == numel(campaign.days)
+        if day == numel(campaign.days) && all(campaign.completed)
             buttons = [{'Weekly Report'}, buttons];
-        elseif campaign.unlocked(day + 1)
+        elseif day < numel(campaign.days) && campaign.unlocked(day + 1)
             buttons = [{'Next Day'}, buttons];
         end
     end

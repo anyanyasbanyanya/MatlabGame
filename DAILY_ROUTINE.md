@@ -1,20 +1,20 @@
 # Task 005 — Daily routines, responsibilities and location transitions
 
-Start `ecomaxx_game` from the repository root in MATLAB. Choose **Start campaign**, enable developer mode and select an available day. See the [campaign guide](CAMPAIGN.md) and [apartment controls and tests](APARTMENT.md).
+Start `ecomaxx_game` from the repository root in MATLAB. Choose **Start campaign**, choose **Play campaign** and select an available day. See the [campaign guide](CAMPAIGN.md) and [apartment controls and tests](APARTMENT.md).
 
 ## Play one day
 
 1. Walk with WASD or arrows. Use E beside the shower for morning hygiene and at the stove or oven for breakfast. T lists responsibilities and L opens the log. Neither costs time.
 2. Use E at the main entrance to choose transport. You can skip any morning task. Arrival by 09:00 inclusive **and** attending class satisfy on-time attendance. Arriving late leaves campus activities available.
 3. On campus press E for each menu action. Attend class, have lunch and select return to choose transport home. Cancel or close any list to stay put. T and L still work between menus.
-4. Back at (22, 29), use the stove or oven for dinner. The apartment and F1–F4 view are preserved. Only one round trip is available.
+4. Back at (22, 29), use the stove or oven for dinner. The apartment and any developer overlay are preserved. Only one round trip is available.
 5. Use E at the bed in either apartment phase. Cancel to continue or confirm to freeze the day, even with missing tasks. Choose your next action from the [campaign completion dialog](CAMPAIGN.md).
 
 ## Developer configuration and SE2 integration
 
-`ecomaxx_daily_config` supplies temporary gameplay values. Its development flag defaults to true for this prototype. Set it false before initialization to disable all fixtures, including transport. The shower, microwave, TV and computer remain available. No complete production scenario exists yet.
+`ecomaxx_daily_config` supplies temporary gameplay values. Both campaign modes support all six modeled routine slots. The development flag controls map overlays and test-only placeholder activities.
 
-| ID | Developer placeholder | Minutes |
+| ID | Routine activity | Minutes |
 | --- | --- | --- |
 | -1 | Breakfast | 10 + recipe cooking minutes |
 | -2 | Outbound walking / bus / car | 30 / 20 / 15 |

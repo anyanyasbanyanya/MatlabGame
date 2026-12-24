@@ -4,6 +4,8 @@ function [campaign, result] = ecomaxx_campaign_state(action, varargin)
     switch action
         case 'new'
             campaign = newCampaign(varargin{:});
+        case 'progress'
+            campaign = progress(varargin{1});
         case 'start'
             [campaign, result] = startAttempt(varargin{:});
         case 'finish'
@@ -28,12 +30,13 @@ function campaign = newCampaign(developerMode)
     campaign.history = struct('attemptId', {}, 'day', {}, 'finalMinutes', {}, ...
         'activityLog', {}, 'responsibilities', {}, 'developerMode', {}, ...
         'mandatorySatisfied', {}, 'developerPassed', {}, ...
-        'sustainabilityScore', {}, 'environmentalTarget', {}, 'productionStatus', {}, 'footprint', {});
+        'sustainabilityScore', {}, 'environmentalTarget', {}, 'productionStatus', {}, 'footprint', {}, 'evaluation', {});
 end
 
 function [campaign, daily] = startAttempt(campaign, dayNumber)
     validateattributes(dayNumber, {'numeric'}, ...
         {'scalar', 'real', 'finite', 'integer', '>=', 1, '<=', numel(campaign.days)});
+    campaign = progress(campaign);
     if ~campaign.unlocked(dayNumber)
         error('Ecomaxx:LockedDay', 'Day %d is locked.', dayNumber);
     end
@@ -69,28 +72,31 @@ function [campaign, attempt] = finishAttempt(campaign, daily)
         'completed', num2cell(daily.completed));
     attempt.developerMode = campaign.developerMode;
     attempt.mandatorySatisfied = all(daily.completed);
-    attempt.developerPassed = campaign.developerMode && attempt.mandatorySatisfied;
-    attempt.sustainabilityScore = 'Unavailable';
-    attempt.environmentalTarget = 'Unavailable';
-    attempt.productionStatus = 'Unavailable';
     attempt.footprint = ecomaxx_attempt_footprint(daily.activityLog, daily.config);
+    attempt.evaluation = eco_score(attempt.footprint, active.day, attempt.mandatorySatisfied);
+    attempt.developerPassed = campaign.developerMode && attempt.evaluation.passed;
+    attempt.sustainabilityScore = attempt.evaluation.score;
+    attempt.environmentalTarget = attempt.evaluation.targetDescription;
+    outcomes = {'Retry','Passed'};
+    attempt.productionStatus = outcomes{1 + attempt.evaluation.passed};
     if isempty(campaign.history)
         campaign.history = attempt;
     else
-        if ~isfield(campaign.history, 'footprint')
-            [campaign.history.footprint] = deal([]);
+        missing = setdiff(fieldnames(attempt),fieldnames(campaign.history));
+        for k = 1:numel(missing)
+            [campaign.history.(missing{k})] = deal([]);
         end
-        campaign.history(end + 1) = attempt;
+        campaign.history(end + 1) = orderfields(attempt,campaign.history);
     end
     campaign.activeAttempt = [];
+    campaign = progress(campaign);
+end
 
-    if attempt.developerPassed
-        campaign.completed(active.day) = true;
-        if active.day < numel(campaign.days)
-            campaign.unlocked(active.day + 1) = true;
-        end
-        campaign.developerCompleted = all(campaign.completed);
-    end
+function campaign = progress(campaign)
+    report = ecomaxx_campaign_report(campaign.history);
+    campaign.completed = report.bestAttemptIndex > 0;
+    campaign.unlocked = [true campaign.completed(1:end-1)] | campaign.completed;
+    campaign.developerCompleted = campaign.developerMode && report.completed;
 end
 
 function campaign = abandonAttempt(campaign, attemptId)

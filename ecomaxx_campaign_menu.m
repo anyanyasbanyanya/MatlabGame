@@ -1,14 +1,17 @@
 function dayNumber = ecomaxx_campaign_menu(campaign)
     % Return an available day, or zero to go back to the main menu.
     dayNumber = 0;
+    campaign = ecomaxx_campaign_state('progress',campaign);
     count = numel(campaign.days);
     window = dialog('Name', 'Ecomaxx - Campaign', 'Position', [0 0 640 365]);
     movegui(window, 'center');
 
-    progress = sprintf('Developer mode  |  %d of %d days completed', ...
-        nnz(campaign.completed), count);
-    if campaign.developerCompleted
-        progress = 'Seven-day developer campaign completed!';
+    modes = {'Campaign','Developer mode'};
+    progress = sprintf('%s  |  %d of %d days completed', ...
+        modes{1+campaign.developerMode}, nnz(campaign.completed), count);
+    if all(campaign.completed)
+        uicontrol(window,'Style','pushbutton','Position',[500 10 125 28], ...
+            'String','Weekly Report','Callback',@(~,~) ecomaxx_show_report(campaign.history));
     end
     uicontrol(window, 'Style', 'text', 'Position', [15 330 610 22], ...
         'HorizontalAlignment', 'left', 'FontWeight', 'bold', 'String', progress);
