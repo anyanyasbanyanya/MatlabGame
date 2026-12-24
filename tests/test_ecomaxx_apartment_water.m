@@ -42,12 +42,7 @@ function test_ecomaxx_apartment_water()
         assert(all(abs(impacts - cases(k, 4:6)) < 1e-12));
         event = eco_event(activity.kind, row.choice, 'home');
         assert(isequal(impacts, [event.directWaterL event.energyKWh event.carbonKgCO2e]));
-        feedback = ecomaxx_activity_feedback(row);
-        assert(strcmp(feedback{2}, sprintf('Direct water: %g L', cases(k, 4))));
-        if activity.id == i.washer
-            assert(strcmp(feedback{3}, 'Cycle electricity: 0.50 kWh'));
-            assert(strcmp(feedback{4}, 'Electricity-related carbon: 0.25 kg CO2e'));
-        end
+        check_log_footprint(row, cases(k, 5), cases(k, 4), 0, cases(k, 6));
 
         [after, message] = ecomaxx_process_activity(state, ecomaxx_activity_result(activity, []));
         assert(isempty(message) && isequaln(after, state));

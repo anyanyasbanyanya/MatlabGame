@@ -33,14 +33,7 @@ function test_ecomaxx_timed_appliances()
             if choice == 2
                 assert(all(abs(impacts - middleImpacts(k,:)) < 1e-12));
             end
-            label = sprintf('%d minutes', minutes);
-            if strcmp(kind, 'microwave')
-                label = sprintf('%s (%d min)', entry.option, minutes);
-            end
-            assert(isequal(ecomaxx_activity_feedback(entry), { ...
-                [activity.name ' - ' label], ...
-                sprintf('Active electricity: %.4f kWh', expected.energyKWh), ...
-                sprintf('Electricity-related carbon: %.4f kg CO2e', expected.carbonKgCO2e)}));
+            check_log_footprint(entry, expected.energyKWh, 0, 0, expected.carbonKgCO2e);
         end
         [after, message] = ecomaxx_process_activity(state, ecomaxx_activity_result(activity, []));
         assert(isempty(message) && isequaln(after, state));

@@ -13,71 +13,60 @@ function test_ecomaxx_kitchen()
     state = ecomaxx_process_activity(state, ecomaxx_activity_result(state.config.activities.breakfast, 5));
     assert(numel(state.activityLog) == 1 && state.activityLog.energyKWh == .9);
 
-    kinds = {'kettle', 'stove', 'oven'};
     fills = [.25 .585 1.7];
     minutes = [1 2 6];
-    for kindIndex = 1:numel(kinds)
-        kind = kinds{kindIndex};
-        options = eco_options(kind, 'home');
-        for k = 1:numel(options)
-            target = stove;
-            switch kind
-                case 'kettle'
-                    answers = [2 k];
-                case 'stove'
-                    answers = [1 k];
-                case 'oven'
-                    answers = k;
-                    target = oven;
-            end
-            result = ecomaxx_interact(target, state, @pick);
-            assert(isempty(answers) && isequal(result.choice, options(k).choice));
-            before = state;
-            [state, message] = ecomaxx_process_activity(state, result);
-            row = state.activityLog(end);
-            event = eco_event(kind, options(k).choice, 'home');
-            assert(isempty(message) && numel(state.activityLog) == numel(before.activityLog)+1);
-            assert(isequaln(before.activityLog, state.activityLog(1:end-1)));
-            assert(row.activityId == i.(kind) && isequal(row.choice, event.choice));
-            assert(row.startMinutes == before.timeMinutes && row.endMinutes == state.timeMinutes);
-            assert(state.timeMinutes == before.timeMinutes + event.durationMinutes);
-            assert(row.durationMinutes == event.durationMinutes && strcmp(row.option, options(k).label));
-            assert(isequal([row.energyKWh row.waterLitres row.lifecycleWaterL row.carbonKgCO2e ...
-                row.foodCarbonKgCO2e row.electricityCarbonKgCO2e], ...
-                [event.energyKWh event.directWaterL event.lifecycleWaterL event.carbonKgCO2e ...
-                event.foodCarbonKgCO2e event.electricityCarbonKgCO2e]));
-            lines = ecomaxx_activity_feedback(row);
-            assert(~isempty(strfind(lines{1}, row.option)));
-            if strcmp(kind, 'kettle')
-                d = ceil(k/3);
-                f = mod(k-1,3)+1;
-                footprint = [30 140];
-                ingredient = [.0352 .168];
-                assert(isequal(row.choice, [d f]) && row.waterLitres == fills(f));
-                assert(row.lifecycleWaterL == footprint(d) && abs(row.foodCarbonKgCO2e-ingredient(d)) < 1e-12);
-                assert(row.durationMinutes == minutes(f));
-                if f == 1
-                    assert(abs(row.energyKWh-.02736) < 1e-6);
-                end
-                if d == 2
-                    assert(row.energyKWh == state.activityLog(end-3).energyKWh);
-                end
-                assert(numel(lines) == 5);
-            elseif strcmp(kind, 'stove') && row.choice == 10
-                assert(row.energyKWh == .25 && row.electricityCarbonKgCO2e == .125);
-            elseif strcmp(kind, 'oven') && row.choice == 30
-                assert(row.energyKWh == .6 && row.electricityCarbonKgCO2e == .3);
-            end
+    options = eco_options('kettle', 'home');
+    for k = 1:numel(options)
+        answers = [3 k];
+        result = ecomaxx_interact(stove, state, @pick);
+        assert(isempty(answers) && isequal(result.choice, options(k).choice));
+        before = state;
+        [state, message] = ecomaxx_process_activity(state, result);
+        row = state.activityLog(end);
+        event = eco_event('kettle', options(k).choice, 'home');
+        assert(isempty(message) && numel(state.activityLog) == numel(before.activityLog)+1);
+        assert(isequaln(before.activityLog, state.activityLog(1:end-1)));
+        assert(row.activityId == i.kettle && isequal(row.choice, event.choice));
+        assert(row.startMinutes == before.timeMinutes && row.endMinutes == state.timeMinutes);
+        assert(state.timeMinutes == before.timeMinutes + event.durationMinutes);
+        assert(row.durationMinutes == event.durationMinutes && strcmp(row.option, options(k).label));
+        assert(isequal(row.energyKWh, event.energyKWh) && row.carbonKgCO2e == event.carbonKgCO2e);
+        assert(row.electricityCarbonKgCO2e == event.electricityCarbonKgCO2e);
+        check_log_footprint(row, event.energyKWh, event.directWaterL, event.lifecycleWaterL, event.carbonKgCO2e);
+        d = ceil(k/3);
+        f = mod(k-1,3)+1;
+        footprint = [30 140];
+        ingredient = [.0352 .168];
+        assert(isequal(row.choice, [d f]) && row.waterLitres == fills(f));
+        assert(row.lifecycleWaterL == footprint(d) && abs(row.foodCarbonKgCO2e-ingredient(d)) < 1e-12);
+        assert(row.durationMinutes == minutes(f));
+        if f == 1
+            assert(abs(row.energyKWh-.02736) < 1e-6);
+        end
+        if d == 2
+            assert(row.energyKWh == state.activityLog(end-3).energyKWh);
         end
     end
 
-    scripts = {0, [1 0], [1 1 0], [1 2 0], [2 0]};
+    result = ecomaxx_interact(i.fridge, state, @pick);
+    assert(isempty(result) && isequaln(state, ecomaxx_process_activity(state, result)));
+    scripts = {0, [1 0], [1 1 0], [1 2 0], [1 3 0], [2 0]};
     for k = 1:numel(scripts)
         answers = scripts{k};
         [result, finish] = ecomaxx_interact([stove oven], state, @pick);
         assert(isempty(answers) && ~finish && isequaln(state, ecomaxx_process_activity(state, result)));
     end
-    answers = [2 1];
+    campus = ecomaxx_process_activity(state, ecomaxx_activity_result(state.config.activities.outbound, 2));
+    scripts = {0, [1 0], [2 0], [3 0]};
+    for k = 1:numel(scripts)
+        answers = scripts{k};
+        result = ecomaxx_university(campus, @pick);
+        assert(isempty(answers) && isequaln(campus, ecomaxx_process_activity(campus, result)));
+    end
+    answers = 0;
+    result = ecomaxx_interact(i.entrance, state, @pick);
+    assert(isempty(answers) && isequaln(state, ecomaxx_process_activity(state, result)));
+    answers = [3 1];
     valid = ecomaxx_interact(stove, state, @pick);
     repeated = ecomaxx_process_activity(state, valid);
     assert(isequaln(state.activityLog, repeated.activityLog(1:end-1)));

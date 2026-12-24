@@ -23,7 +23,20 @@ function test_ecomaxx_meals()
             if s == 2
                 duration = 15;
             end
-            result = ecomaxx_activity_result(slot, k);
+            if s == 2
+                answers = [2 k];
+                result = ecomaxx_university(before, @pick);
+            elseif ismember(k, [2 3 4 6])
+                answers = [1 find([2 3 4 6] == k)];
+                result = ecomaxx_interact(ids.interaction.stove, before, @pick);
+            elseif k == 1
+                answers = [2 1];
+                result = ecomaxx_interact(ids.interaction.stove, before, @pick);
+            else
+                answers = 1;
+                result = ecomaxx_interact(ids.interaction.oven, before, @pick);
+            end
+            assert(isempty(answers));
             [after, msg] = ecomaxx_process_activity(before, result);
             assert(isempty(msg) && after.timeMinutes == before.timeMinutes + duration);
             assert(isequaln(after.activityLog(1:end-1), before.activityLog));
@@ -37,17 +50,15 @@ function test_ecomaxx_meals()
             expected = [recipe.energyKWh recipe.directWaterL recipe.lifecycleWaterL ...
                 recipe.foodCarbonKgCO2e recipe.electricityCarbonKgCO2e recipe.carbonKgCO2e];
             assert(all(abs(expected - actual) < 1e-10));
+            if recipe.id == 1
+                assert(row.energyKWh == 0);
+            end
             if recipe.id == 3
                 assert(all(abs(actual - [0.375 5.85 188.5 0.44695 0.1875 0.63445]) < 1e-10));
                 assert(duration == 25 || (s == 2 && duration == 15));
             end
             assert(isequal(after.completed & ~before.completed, [before.config.rules.activityId] == slot.id));
-            assert(isequal(ecomaxx_activity_feedback(row), ...
-                {sprintf('%s (%d min)', recipe.name, duration), ...
-                 sprintf('Electricity: %g kWh', expected(1)), ...
-                 sprintf('Direct water: %g L', expected(2)), ...
-                 sprintf('Lifecycle water: %g L', expected(3)), ...
-                 sprintf('Total meal carbon: %g kg CO2e', expected(6))}));
+            check_log_footprint(row, expected(1), expected(2), expected(3), expected(6));
             rejected(after, ecomaxx_activity_result(slot, mod(k,6) + 1));
         end
         cancelled = ecomaxx_activity_result(slot, []);
@@ -85,6 +96,9 @@ function test_ecomaxx_meals()
         legacy.activityLog(k).waterLitres = NaN;
         legacy.activityLog(k).carbonKgCO2e = NaN;
     end
+    detail = ecomaxx_log_footprint(legacy.activityLog(3));
+    assert(isequal(detail, {'Electricity (kWh): Pending', 'Direct water (L): Pending', ...
+        'Lifecycle water (L): Pending', 'Total carbon (kg CO2e): Pending'}));
     updated = take(legacy, a.lunch, 3);
     assert(isequaln(rmfield(updated.activityLog(1:end-1), components), legacy.activityLog));
     assert(isequaln(updated.activityLog(1:2), campus.activityLog(1:2)));
@@ -94,6 +108,22 @@ function test_ecomaxx_meals()
             row.foodCarbonKgCO2e row.electricityCarbonKgCO2e])));
     end
     disp('All 18 meal choices, feedback, rejection and log compatibility checks passed.');
+    function [index, ok] = pick(varargin)
+        index = answers(1);
+        answers(1) = [];
+        ok = true;
+        if isempty(answers)
+            labels = varargin{find(strcmp(varargin, 'ListString'))+1};
+            if s == 2
+                count = 6;
+            elseif ismember(k, [2 3 4 6])
+                count = 4;
+            else
+                count = 1;
+            end
+            assert(numel(labels) == count);
+        end
+    end
 end
 
 function next = take(state, activity, choice)

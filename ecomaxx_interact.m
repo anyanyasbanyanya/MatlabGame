@@ -41,24 +41,37 @@ function [result, finish] = ecomaxx_interact(nearby, state, picker)
             if state.config.development
                 activity = a.outbound;
             end
-        case i.stove
-            [action, ok] = picker('Name', activity.name, ...
-                'PromptString', 'Choose a kitchen activity', 'SelectionMode', 'single', ...
-                'ListString', {'Use stove', 'Make tea or coffee'});
-            if ~ok
-                return
-            end
-            if action == 2
-                activity = ecomaxx_activity(i.kettle);
-            end
         case i.fridge
-            if state.config.development
-                if strcmp(state.phase, 'morning')
-                    activity = a.breakfast;
+            return
+        case {i.stove, i.oven}
+            recipes = eco_meals();
+            if activity.id == i.oven
+                group = [recipes.ovenMinutes] > 0;
+            else
+                [action, ok] = picker('Name', activity.name, ...
+                    'PromptString', 'Choose a kitchen activity', 'SelectionMode', 'single', ...
+                    'ListString', {'Cook on stove', 'Prepare without heat', 'Make tea or coffee'});
+                if ~ok
+                    return
+                end
+                if action == 3
+                    result = ecomaxx_choose_activity(ecomaxx_activity(i.kettle), picker);
+                    return
+                elseif action == 1
+                    group = [recipes.stoveMinutes] > 0;
                 else
-                    activity = a.dinner;
+                    group = [recipes.stoveMinutes] == 0 & [recipes.ovenMinutes] == 0;
                 end
             end
+            if strcmp(state.phase, a.breakfast.phase)
+                activity = a.breakfast;
+            else
+                activity = a.dinner;
+            end
+            keep = ismember(activity.choices, [recipes(group).id]);
+            activity.options = activity.options(keep);
+            activity.minutes = activity.minutes(keep);
+            activity.choices = activity.choices(keep);
     end
     if isempty(activity.options)
         uiwait(msgbox('In development', activity.name, 'modal'));

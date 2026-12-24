@@ -25,14 +25,14 @@ The bathroom's lower-right fixture is provisionally the washer. The cooktop and 
 
 Move one tile with WASD or the arrow keys. Press **E** to interact on the current tile or one tile up, down, left or right. Letter keys require a compatible keyboard layout. With a Russian layout, use arrows for movement and switch to English for E, L and T.
 
-With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. Television and Computer each offer 30, 60 and 120 minutes. The fridge, bed and entrance support the [daily routine](DAILY_ROUTINE.md). The Shower confirmation shows direct water, heating electricity and electricity-related carbon for that shower. Microwave, Television and Computer show active electricity (kWh) and electricity-related carbon (kg CO2e). After the confirmation closes, the HUD advances by the selected minutes and the game records one activity. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
+With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. Television and Computer each offer 30, 60 and 120 minutes. At (13, 24), use the stove to cook, prepare a cold sandwich or make a drink. At (13, 25), use the oven for baked potato and cheese. Breakfast and dinner follow the [daily routine](DAILY_ROUTINE.md). Each accepted choice advances the HUD clock once, records one row and returns control to the game. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
 
-Press **L** for a read-only activity log. Close it to resume play. The game locks input during dialogs. Press **T** for responsibilities during play.
+Press **L** for a read-only activity log. The latest footprint appears below the table. Select an earlier row to see its electricity, direct water, lifecycle water and total carbon. Close the log to resume play. The game locks input during dialogs. Press **T** for responsibilities during play.
 
 ### Module interfaces
 
 - `ecomaxx_nearby_interactions(interactionMap, row, col)` returns a row vector of unique nonzero IDs in the search order above, skipping out-of-bounds cells.
-- `ecomaxx_activity(id)` returns the interaction ID, display name, option labels and corresponding minutes in `id`, `name`, `options` and `minutes`. Empty options indicate a placeholder.
+- `ecomaxx_activity(id)` returns the interaction ID, display name, option labels and corresponding minutes in `id`, `name`, `options` and `minutes`. The interaction dispatcher supplies the meal choices for the stove and oven.
 - `ecomaxx_activity_result(activity, choice)` converts a one-based option index to a struct with `activityId` (the interaction ID), `option` (label), `durationMinutes` and `confirmed`. An empty choice leaves the label and duration empty and confirmation false.
 - `[result, finish] = ecomaxx_interact(nearby, state)` handles the MATLAB dialogs. The second output flags bed confirmation. The first returns `[]` for the bed or if no object was selected, an unconfirmed struct for a placeholder or canceled duration, and a confirmed struct on acceptance. Only consume results when `~isempty(result) && result.confirmed`.
 
@@ -95,7 +95,7 @@ Check the bed, both interior doors, the sofa and the kitchen against F2–F4. Re
 
 1. At spawn (8, 9), press E and check that nothing opens. At (3, 10), verify the bed confirmation opens directly and cancel it.
 2. At (5, 18), check for Shower, Toilet and Washing machine. Cancel the object list, reopen it, choose Shower and cancel the duration list. Neither cancellation should display a confirmation.
-3. Confirm each shower duration. At (13, 26), repeat for Microwave and check the Kitchen sink placeholder. Verify the selected label and minutes in each confirmation and check the units in the Shower dialog (L, kWh and kg CO2e).
+3. Confirm each shower duration. At (13, 26), repeat for Microwave and check the Wash dishes options. Open L and check the option, minutes and footprint units for each row (L, kWh and kg CO2e).
 4. Try repeated E presses and arrow navigation inside the lists. Check that only one dialog appears at a time and the player stays still. Close dialogs with Cancel, the window close button or OK as applicable. Verify that movement and F1–F4 work immediately afterward without clicking the game.
 
 ### Day 1 timed appliance route

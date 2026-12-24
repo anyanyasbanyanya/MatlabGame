@@ -26,7 +26,7 @@ function activity = ecomaxx_activity(id)
     kinds = cell(size(names));
     kinds([i.shower i.microwave i.tv i.computer i.sink i.toilet i.kitchenSink i.washer]) = ...
         {'shower', 'microwave', 'tv', 'computer', 'sink', 'toilet', 'dishwashing', 'washer'};
-    kinds([i.stove i.oven i.kettle]) = {'stove', 'oven', 'kettle'};
+    kinds{i.kettle} = 'kettle';
     activity.kind = kinds{id};
     activity.choices = [];
     if ~isempty(activity.kind)

@@ -34,7 +34,7 @@ function test_ecomaxx_interactions()
         assert(activity.id == id && ~isempty(activity.name));
         result = ecomaxx_activity_result(activity, []);
         assert(~result.confirmed && isempty(result.option) && isempty(result.durationMinutes));
-        if ~ismember(id, [i.shower i.microwave i.tv i.computer i.sink i.toilet i.kitchenSink i.washer i.stove i.oven])
+        if ~ismember(id, [i.shower i.microwave i.tv i.computer i.sink i.toilet i.kitchenSink i.washer])
             assert(isempty(activity.options) && isempty(activity.minutes));
         end
     end
