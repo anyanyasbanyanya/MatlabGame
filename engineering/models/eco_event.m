@@ -11,22 +11,20 @@ R=struct('kind',kind,'choice',choice,'location',location,'durationMinutes',0, ..
     'energyKWh',0,'directWaterL',0,'lifecycleWaterL',0, ...
     'foodCarbonKgCO2e',0,'transportCarbonKgCO2e',0,'electricityCarbonKgCO2e',0,'carbonKgCO2e',0);
 switch kind
-    case 'shower'
-        homeOnly(location); option(choice,[5 10 20]); R.durationMinutes=choice;
-        R.directWaterL=W.shower(choice); R.energyKWh=M.shower(R.directWaterL);
-    case {'microwave','tv','computer','stove','oven'}
+    case {'shower', 'microwave', 'tv', 'computer', 'stove', 'oven'}
         homeOnly(location);
-        switch kind
-            case 'microwave', allowed=[1 3 5];
-            case {'tv','computer'}, allowed=[30 60 120];
-            case 'stove', allowed=[5 10 15 25 30];
-            case 'oven', allowed=[15 30 45 60];
+        option(choice, eco_minute_choices(kind));
+        R.durationMinutes = choice;
+        if strcmp(kind, 'shower')
+            R.directWaterL = W.shower(choice);
+            R.energyKWh = M.shower(R.directWaterL);
+        else
+            R.energyKWh = M.activeEnergy(C.powerW.(kind), choice);
         end
-        option(choice,allowed);
-        R.durationMinutes=choice; R.energyKWh=M.activeEnergy(C.powerW.(kind),choice);
     case 'class'
         if ~strcmp(location,'campus'), error('Ecomaxx:InvalidLocation','Class requires campus.'); end
-        option(choice,[0 30 60]); R.durationMinutes=C.classMinutes;
+        option(choice, eco_minute_choices(kind));
+        R.durationMinutes = C.classMinutes;
         R.energyKWh=M.activeEnergy(C.powerW.laptop,choice);
     case {'breakfast','lunch','dinner'}
         option(choice,1:6);
@@ -61,7 +59,9 @@ switch kind
     case 'toilet'
         option(choice,1); R.durationMinutes=1; R.directWaterL=C.flushL;
     case 'sink'
-        option(choice,[1 2 3]); R.durationMinutes=choice; R.directWaterL=W.sink(choice);
+        option(choice, eco_minute_choices(kind));
+        R.durationMinutes = choice;
+        R.directWaterL = W.sink(choice);
     case 'dishwashing'
         homeOnly(location); option(choice,1:3);
         R.durationMinutes=5; R.directWaterL=W.dishwashing(choice);

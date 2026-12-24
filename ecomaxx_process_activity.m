@@ -1,5 +1,5 @@
 function [state, message] = ecomaxx_process_activity(state, result)
-    % Consume one Task 003 result without opening dialogs or touching graphics.
+    % Validate a confirmed selection before changing the log or clock.
     message = '';
     if strcmp(state.phase, 'completed') || isempty(result) || ~result.confirmed
         return
@@ -17,46 +17,26 @@ function [state, message] = ecomaxx_process_activity(state, result)
     a = config.activities;
     id = result.activityId;
     activity = ecomaxx_resolve_activity(config, id);
-    if isempty(activity)
-        message = 'Unknown activity or option.';
-        return
-    end
-    selected = strcmp(activity.options, result.option) & activity.minutes == duration;
-    if nnz(selected) ~= 1
-        message = 'Unknown activity or option.';
-        return
-    end
-    choice = [];
-    if isfield(activity, 'choices') && ~isempty(activity.choices)
-        choice = activity.choices(:, selected).';
-    end
-    if isfield(result, 'choice')
-        if ~isnumeric(result.choice) || isempty(choice) || ~isequal(choice, result.choice)
-            message = 'Unknown activity or option.';
-            return
-        end
-    elseif numel(choice) > 1
-        message = 'Missing drink and fill choice.';
+    [choice, message] = selectedChoice(activity, result, duration);
+    if ~isempty(message)
         return
     end
 
     calculated = isfield(activity, 'kind') && ~isempty(activity.kind);
-    isMeal = ismember(id, [a.breakfast.id a.lunch.id a.dinner.id]);
-    status = 'pending';
     if id < 0
         if (~calculated && ~config.development) || ~strcmp(state.phase, activity.phase)
             message = 'Activity unavailable in this mode or phase.';
             return
         end
-        if isMeal && any([state.activityLog.activityId] == id)
-            message = sprintf('%s already eaten today.', activity.name);
+        isMeal = ismember(id, [a.breakfast.id a.lunch.id a.dinner.id]);
+        if (isMeal || id == a.class.id) && any([state.activityLog.activityId] == id)
+            if isMeal
+                message = sprintf('%s already eaten today.', activity.name);
+            else
+                message = 'Class already attended today.';
+            end
             return
         end
-        if id == a.class.id && any([state.activityLog.activityId] == id)
-            message = 'Class already attended today.';
-            return
-        end
-        status = 'developer placeholder';
     elseif ~ismember(state.phase, {'morning', 'evening'})
         message = 'Apartment activities require an apartment routine.';
         return
@@ -67,28 +47,20 @@ function [state, message] = ecomaxx_process_activity(state, result)
     if id == a.outbound.id || (strcmp(state.phase, 'university') && id ~= a.inbound.id)
         reserve = min(a.inbound.minutes);
     end
-    if state.timeMinutes + duration + reserve > config.cutoff
+    endMinutes = state.timeMinutes + duration;
+    if endMinutes + reserve > config.cutoff
         message = sprintf('Not enough time before %s including travel home.', ...
             ecomaxx_format_time(config.cutoff));
         return
     end
 
-    entry.activityId = result.activityId;
+    entry.activityId = id;
     entry.option = result.option;
     entry.location = state.currentLocation;
     entry.startMinutes = state.timeMinutes;
-    entry.endMinutes = entry.startMinutes + duration;
+    entry.endMinutes = endMinutes;
     entry.durationMinutes = duration;
-    entry.engineeringStatus = status;
-    entry.energyKWh = NaN;
-    entry.waterLitres = NaN;
-    entry.carbonKgCO2e = NaN;
 
-    entry.choice = [];
-    entry.lifecycleWaterL = NaN;
-    entry.foodCarbonKgCO2e = NaN;
-    entry.electricityCarbonKgCO2e = NaN;
-    entry.transportCarbonKgCO2e = NaN;
     if calculated
         location = 'home';
         required = 'apartment';
@@ -96,12 +68,11 @@ function [state, message] = ecomaxx_process_activity(state, result)
             location = 'campus';
             required = 'university';
         end
-        if ~strcmp(entry.location, required)
+        if ~strcmp(state.currentLocation, required)
             message = sprintf('%s requires the %s.', activity.name, required);
             return
         end
-        entry.choice = choice;
-        event = eco_event(activity.kind, entry.choice, location);
+        event = eco_event(activity.kind, choice, location);
         assert(isequal(event.durationMinutes, duration), 'Activity duration mismatch.');
         eco_check(event.energyKWh, 'electricity');
         eco_check(event.directWaterL, 'direct water');
@@ -110,35 +81,52 @@ function [state, message] = ecomaxx_process_activity(state, result)
         eco_check(event.foodCarbonKgCO2e, 'food carbon');
         eco_check(event.electricityCarbonKgCO2e, 'electricity carbon');
         eco_check(event.transportCarbonKgCO2e, 'transport carbon');
-        entry.transportCarbonKgCO2e = event.transportCarbonKgCO2e;
-        entry.lifecycleWaterL = event.lifecycleWaterL;
-        entry.foodCarbonKgCO2e = event.foodCarbonKgCO2e;
-        entry.electricityCarbonKgCO2e = event.electricityCarbonKgCO2e;
+
+        entry.engineeringStatus = 'calculated';
         entry.energyKWh = event.energyKWh;
         entry.waterLitres = event.directWaterL;
         entry.carbonKgCO2e = event.carbonKgCO2e;
-        entry.engineeringStatus = 'calculated';
+        entry.choice = choice;
+        entry.lifecycleWaterL = event.lifecycleWaterL;
+        entry.foodCarbonKgCO2e = event.foodCarbonKgCO2e;
+        entry.electricityCarbonKgCO2e = event.electricityCarbonKgCO2e;
+        entry.transportCarbonKgCO2e = event.transportCarbonKgCO2e;
+    else
+        if id < 0
+            entry.engineeringStatus = 'developer placeholder';
+        else
+            entry.engineeringStatus = 'pending';
+        end
+        entry.energyKWh = NaN;
+        entry.waterLitres = NaN;
+        entry.carbonKgCO2e = NaN;
+        entry.choice = [];
+        entry.lifecycleWaterL = NaN;
+        entry.foodCarbonKgCO2e = NaN;
+        entry.electricityCarbonKgCO2e = NaN;
+        entry.transportCarbonKgCO2e = NaN;
     end
 
-    state.timeMinutes = entry.endMinutes;
     if ~isfield(state.activityLog, 'transportCarbonKgCO2e')
         state.activityLog = upgradeLog(state.activityLog, entry);
     end
     state.activityLog(end + 1) = entry;
+    state.timeMinutes = endMinutes;
 
-    % Commutes are atomic. Log the departure location before arrival.
+    % Match commute responsibilities against travel, before switching location.
+    rulePhase = state.phase;
     if id == a.outbound.id
-        state.phase = 'outbound';
+        rulePhase = 'outbound';
     elseif id == a.inbound.id
-        state.phase = 'return';
+        rulePhase = 'return';
     end
 
     rules = config.rules;
-    matched = [rules.activityId] == id & strcmp({rules.phase}, state.phase);
+    matched = [rules.activityId] == id & strcmp({rules.phase}, rulePhase);
     onTime = state.arrivalMinutes <= config.deadline;
     state.completed = state.completed | (matched & (~[rules.requiresOnTime] | onTime));
 
-    switch state.phase
+    switch rulePhase
         case 'outbound'
             state.arrivalMinutes = state.timeMinutes;
             state.currentLocation = 'university';
@@ -149,8 +137,32 @@ function [state, message] = ecomaxx_process_activity(state, result)
     end
 end
 
+function [choice, message] = selectedChoice(activity, result, duration)
+    choice = [];
+    message = 'Unknown activity or option.';
+    if isempty(activity)
+        return
+    end
+    selected = strcmp(activity.options, result.option) & activity.minutes == duration;
+    if nnz(selected) ~= 1
+        return
+    end
+    if isfield(activity, 'choices') && ~isempty(activity.choices)
+        choice = activity.choices(:, selected).';
+    end
+    if isfield(result, 'choice')
+        if ~isnumeric(result.choice) || isempty(choice) || ~isequal(choice, result.choice)
+            return
+        end
+    elseif numel(choice) > 1
+        message = 'Missing drink and fill choice.';
+        return
+    end
+    message = '';
+end
+
 function log = upgradeLog(log, entry)
-    % Task 004 calculated only water fixtures and electric appliances.
+    % Early calculated rows covered only water fixtures and electric appliances.
     if isempty(log)
         log = entry([]);
         return
