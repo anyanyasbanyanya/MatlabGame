@@ -75,6 +75,7 @@ function state = ecomaxx_play_day(state)
         modes = {'f1', 'f2', 'f3', 'f4'};
         mode = find(strcmp(key, modes), 1);
         if ~isempty(mode)
+            if ~state.config.development, return; end
             visibility = {'off', 'on'};
             overlays.grid.Visible = visibility{1 + (mode == 2)};
             overlays.collision.Visible = visibility{1 + (mode == 3)};
@@ -132,7 +133,7 @@ function state = ecomaxx_play_day(state)
             if state.arrivalMinutes > state.config.deadline
                 arrival = 'Late';
             end
-            campus.String = {'', 'University (developer placeholder)', hudLabel(), ...
+            campus.String = {'', 'University', hudLabel(), ...
                 sprintf('Arrival %s (%s)   Deadline %s', ...
                 ecomaxx_format_time(state.arrivalMinutes), arrival, ...
                 ecomaxx_format_time(state.config.deadline)), ...

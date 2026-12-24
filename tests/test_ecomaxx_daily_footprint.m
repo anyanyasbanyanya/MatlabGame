@@ -18,6 +18,8 @@ function test_ecomaxx_daily_footprint()
     [campaign,first] = ecomaxx_campaign_state('finish',campaign,done);
     assert(first.finalMinutes == 449 && numel(first.activityLog) == 3);
     assert(~first.mandatorySatisfied && first.footprint.dataComplete);
+    assert(first.evaluation.score == 100 && first.evaluation.targetMet);
+    assert(~first.evaluation.passed && ~first.evaluation.star && ~campaign.unlocked(2));
     [same,duplicate] = ecomaxx_campaign_state('finish',campaign,done);
     assert(isempty(duplicate) && isequaln(same,campaign));
 
@@ -108,7 +110,9 @@ function test_ecomaxx_daily_footprint()
 end
 
 function checkIncomplete(campaign,state)
-    [~,attempt] = ecomaxx_campaign_state('finish',campaign,ecomaxx_finish_day(state,true));
+    [campaign,attempt] = ecomaxx_campaign_state('finish',campaign,ecomaxx_finish_day(state,true));
+    assert(isnan(attempt.evaluation.score) && ~attempt.evaluation.passed && ~attempt.evaluation.star);
+    assert(~campaign.unlocked(2));
     guide = ecomaxx_daily_guide(attempt);
     assert(~attempt.footprint.dataComplete && all(isnan(guide.values)));
 end

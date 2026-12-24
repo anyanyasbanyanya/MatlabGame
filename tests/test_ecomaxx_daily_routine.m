@@ -53,7 +53,6 @@ function test_ecomaxx_daily_routine()
     assert(done.timeMinutes == home.timeMinutes && isequaln(done.activityLog, home.activityLog));
     lines = ecomaxx_responsibility_lines(done);
     assert(any(strcmp(lines, 'All mandatory responsibilities satisfied: Yes')));
-    assert(any(strcmp(lines, 'Sustainability score: In development')));
     unchanged(done, shower, 1);
     unchanged(done, a.dinner, 1);
     assert(isequaln(done, ecomaxx_finish_day(done, true)));
@@ -111,8 +110,12 @@ function test_ecomaxx_daily_routine()
 
     config.development = false;
     disabled = ecomaxx_game_state(420, config);
-    unchanged(disabled, a.breakfast, 1);
-    unchanged(disabled, a.outbound, 1);
+    ordinary = take(disabled, a.breakfast, 1);
+    ordinary = take(ordinary, a.outbound, 1);
+    assert(strcmp(ordinary.phase,'university'));
+    custom.development = false;
+    ordinary = take(ecomaxx_game_state(420,custom),a.outbound,1);
+    unchanged(ordinary, custom.activities.class, 1);
     enabledShower = take(disabled, shower, 1);
     assert(enabledShower.completed(1));
 

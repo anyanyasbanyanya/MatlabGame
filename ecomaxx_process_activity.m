@@ -44,8 +44,8 @@ function [state, message] = ecomaxx_process_activity(state, result)
     isMeal = ismember(id, [a.breakfast.id a.lunch.id a.dinner.id]);
     status = 'pending';
     if id < 0
-        if ~config.development || ~strcmp(state.phase, activity.phase)
-            message = 'Developer activity unavailable in this phase.';
+        if (~calculated && ~config.development) || ~strcmp(state.phase, activity.phase)
+            message = 'Activity unavailable in this mode or phase.';
             return
         end
         if isMeal && any([state.activityLog.activityId] == id)

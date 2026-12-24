@@ -53,7 +53,7 @@ function test_ecomaxx_campaign()
         done = ecomaxx_finish_day(playRoutine(daily), true);
         [campaign, attempt] = ecomaxx_campaign_state('finish', campaign, done);
         assert(attempt.developerMode && attempt.developerPassed && attempt.mandatorySatisfied);
-        assert(attempt.day == n && attempt.finalMinutes == 555 && done.timeMinutes == 555);
+        assert(attempt.day == n && attempt.finalMinutes == 570 && done.timeMinutes == 570);
         assert(isequaln(attempt.activityLog, done.activityLog) && numel(attempt.activityLog) == 7);
         shower = attempt.activityLog(1);
         expected = eco_event('shower', 5, 'home');
@@ -62,12 +62,12 @@ function test_ecomaxx_campaign()
         meals = attempt.activityLog([2 5 7]);
         assert(isequal([meals.choice], [1 1 1]) && all(isfinite([meals.foodCarbonKgCO2e])));
         fixtures = attempt.activityLog([3 4 6]);
-        assert(isequal([fixtures.choice], [2 0 1]));
-        assert(all(abs([fixtures.transportCarbonKgCO2e] - [0.260 0 0.425]) < 1e-12));
+        assert(isequal([fixtures.choice], [2 0 3]));
+        assert(all(abs([fixtures.transportCarbonKgCO2e] - [0.260 0 0]) < 1e-12));
         assert(all([fixtures.electricityCarbonKgCO2e] == 0));
         assert(isequal({attempt.responsibilities.label}, {done.config.rules.label}));
         assert(all([attempt.responsibilities.completed]));
-        assertUnavailable(attempt);
+        assert(attempt.evaluation.passed && isfinite(attempt.sustainabilityScore));
         if n < numel(days)
             selectedDay = navigate(campaign, attempt, {'Next Day'}, 0);
         else
@@ -133,7 +133,7 @@ function test_ecomaxx_campaign()
     [production, attempt] = ecomaxx_campaign_state('finish', production, ...
         ecomaxx_finish_day(daily, true));
     assert(attempt.mandatorySatisfied && ~attempt.developerPassed && ~attempt.developerMode);
-    assertUnavailable(attempt);
+    assert(~attempt.evaluation.passed && ~attempt.footprint.requiredActionsPresent);
     assert(~any(production.completed) && isequal(find(production.unlocked), 1));
     assert(~production.developerCompleted && isscalar(production.history));
     disp('Campaign progression, retries and attempt history tests passed.');
@@ -155,19 +155,13 @@ function done = playRoutine(daily)
     daily = take(daily, a.outbound, 2);
     daily = take(daily, a.class, 1);
     daily = take(daily, a.lunch, 1);
-    daily = take(daily, a.inbound, 3);
+    daily = take(daily, a.inbound, 1);
     done = take(daily, a.dinner, 1);
 end
 
 function daily = take(daily, activity, choice)
     [daily, message] = ecomaxx_process_activity(daily, ecomaxx_activity_result(activity, choice));
     assert(isempty(message));
-end
-
-function assertUnavailable(attempt)
-    assert(strcmp(attempt.sustainabilityScore, 'Unavailable'));
-    assert(strcmp(attempt.environmentalTarget, 'Unavailable'));
-    assert(strcmp(attempt.productionStatus, 'Unavailable'));
 end
 
 function assertRejected(campaign, day, identifier)
@@ -187,7 +181,7 @@ function day = navigate(campaign, attempt, responses, expectedReports)
     assert(calls == numel(responses) && reports == expectedReports);
 
     function response = choose(buttons)
-        if ~attempt.developerPassed
+        if ~attempt.evaluation.passed
             expected = {'Retry Day', 'Campaign Menu'};
         elseif attempt.day == numel(campaign.days)
             expected = {'Weekly Report', 'Replay Day', 'Campaign Menu'};
