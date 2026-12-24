@@ -17,6 +17,22 @@ near(k.foodCarbonKgCO2e,.168); assert(k.durationMinutes==6);
 k=eco_event('kettle',[1 2]); assert(k.durationMinutes==2);
 w=eco_event('washer',1); near(w.energyKWh,.5); near(w.directWaterL,45); assert(w.durationMinutes==174);
 cl=eco_event('class',30,'campus'); near(cl.energyKWh,.0325); assert(cl.durationMinutes==60);
+% Standalone engineering models still support every appliance duration.
+for kind = {'stove', 'oven'}
+    if strcmp(kind{1}, 'stove')
+        minutes = [5 10 15 25 30]; powerKW = 1.5;
+    else
+        minutes = [15 30 45 60]; powerKW = 1.2;
+    end
+    opts = eco_options(kind{1});
+    near([opts.choice], minutes);
+    for duration = minutes
+        event = eco_event(kind{1}, duration);
+        near(event.durationMinutes, duration);
+        near(event.energyKWh, powerKW * duration / 60);
+        near(event.electricityCarbonKgCO2e, powerKW * duration / 60 * .5);
+    end
+end
 opts=eco_options('shower'); near([opts.durationMinutes],[5 10 20]);
 opts=eco_options('kettle'); near([opts.durationMinutes],[1 2 6 1 2 6]);
 opts=eco_options('lunch','campus'); assert(numel(opts)==6); near([opts.durationMinutes],15*ones(1,6));

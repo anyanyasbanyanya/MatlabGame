@@ -41,9 +41,7 @@ function test_ecomaxx_commute_class()
         assert(row.carbonKgCO2e == row.electricityCarbonKgCO2e);
         assert(row.transportCarbonKgCO2e == 0 && row.foodCarbonKgCO2e == 0);
         assert(isequal(find(attended.completed), 3));
-        assert(isequal(ecomaxx_activity_feedback(row, a.class), ...
-            {sprintf('%s (60 min)', row.option), sprintf('Laptop electricity: %g kWh', energy(k)), ...
-             sprintf('Electricity-related carbon: %g kg CO2e', electricityCarbon(k))}));
+        check_log_footprint(row, energy(k), 0, 0, electricityCarbon(k));
         reject(attended, ecomaxx_activity_result(a.class, 2));
         home = take(attended, a.inbound, 3);
         assert(abs(sum([home.activityLog.transportCarbonKgCO2e]) - 0.685) < 1e-12);
@@ -83,9 +81,7 @@ function checkLeg(state, mode, choice, minutes, carbon, location)
     assert(row.durationMinutes == minutes && abs(row.transportCarbonKgCO2e - carbon) < 1e-12);
     assert(row.carbonKgCO2e == row.transportCarbonKgCO2e);
     assert(all([row.energyKWh row.electricityCarbonKgCO2e row.foodCarbonKgCO2e] == 0));
-    assert(isequal(ecomaxx_activity_feedback(row), ...
-        {sprintf('%s - one way (%d min)', mode, minutes), ...
-         sprintf('Transport carbon: %.3f kg CO2e', carbon)}));
+    check_log_footprint(row, 0, 0, 0, carbon);
 end
 
 function next = take(state, activity, index)

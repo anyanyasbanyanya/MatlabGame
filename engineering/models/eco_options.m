@@ -25,7 +25,9 @@ switch kind
         labels=cell(1,6); values=cell(1,6); n=0;
         for d=1:2
             for f=1:3
-                n=n+1; labels{n}=[p{d} ' - ' fills{f}]; values{n}=[d f];
+                n=n+1;
+                labels{n}=sprintf('%s - %s (%g L)',p{d},fills{f},C.kettleFillL(f));
+                values{n}=[d f];
             end
         end
     case 'washer'

@@ -17,6 +17,8 @@ function activity = ecomaxx_activity(id)
     names{i.entrance} = 'Main entrance';
     names{i.kitchenSink} = 'Wash dishes';
 
+    names{i.kettle} = 'Kettle';
+
     activity.id = id;
     activity.name = names{id};
     activity.options = {};
@@ -24,12 +26,13 @@ function activity = ecomaxx_activity(id)
     kinds = cell(size(names));
     kinds([i.shower i.microwave i.tv i.computer i.sink i.toilet i.kitchenSink i.washer]) = ...
         {'shower', 'microwave', 'tv', 'computer', 'sink', 'toilet', 'dishwashing', 'washer'};
+    kinds{i.kettle} = 'kettle';
     activity.kind = kinds{id};
     activity.choices = [];
     if ~isempty(activity.kind)
         options = eco_options(activity.kind, 'home');
         activity.options = {options.label};
         activity.minutes = [options.durationMinutes];
-        activity.choices = [options.choice];
+        activity.choices = vertcat(options.choice).'; % One choice per column.
     end
 end

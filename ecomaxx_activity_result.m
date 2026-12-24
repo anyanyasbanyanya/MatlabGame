@@ -6,7 +6,7 @@ function result = ecomaxx_activity_result(activity, choice)
         result.option = activity.options{choice};
         result.durationMinutes = activity.minutes(choice);
         if isfield(activity, 'choices') && ~isempty(activity.choices)
-            result.choice = activity.choices(choice);
+            result.choice = activity.choices(:, choice).';
         end
         result.confirmed = true;
     end
