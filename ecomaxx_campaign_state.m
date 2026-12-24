@@ -77,16 +77,20 @@ function [campaign, attempt] = finishAttempt(campaign, daily)
     attempt.developerPassed = campaign.developerMode && attempt.evaluation.passed;
     attempt.sustainabilityScore = attempt.evaluation.score;
     attempt.environmentalTarget = attempt.evaluation.targetDescription;
-    outcomes = {'Retry','Passed'};
-    attempt.productionStatus = outcomes{1 + attempt.evaluation.passed};
+    if attempt.evaluation.passed
+        attempt.productionStatus = 'Passed';
+    else
+        attempt.productionStatus = 'Retry';
+    end
     if isempty(campaign.history)
         campaign.history = attempt;
     else
-        missing = setdiff(fieldnames(attempt),fieldnames(campaign.history));
+        % Older attempts keep empty values for fields added since they were saved.
+        missing = setdiff(fieldnames(attempt), fieldnames(campaign.history));
         for k = 1:numel(missing)
             [campaign.history.(missing{k})] = deal([]);
         end
-        campaign.history(end + 1) = orderfields(attempt,campaign.history);
+        campaign.history(end + 1) = orderfields(attempt, campaign.history);
     end
     campaign.activeAttempt = [];
     campaign = progress(campaign);
