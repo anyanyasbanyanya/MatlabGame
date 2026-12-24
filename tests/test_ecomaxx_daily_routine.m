@@ -62,12 +62,8 @@ function test_ecomaxx_daily_routine()
         entry = done.activityLog(k);
         activity = ecomaxx_resolve_activity(config, entry.activityId);
         assert(entry.activityId < 0 && ~isempty(activity.name));
-        if ismember(entry.activityId, [a.breakfast.id a.lunch.id a.dinner.id])
-            assert(strcmp(entry.engineeringStatus, 'calculated'));
-        else
-            assert(strcmp(entry.engineeringStatus, 'developer placeholder'));
-            assert(all(isnan([entry.energyKWh entry.waterLitres entry.carbonKgCO2e])));
-        end
+        assert(strcmp(entry.engineeringStatus, 'calculated'));
+        assert(all(isfinite([entry.energyKWh entry.waterLitres entry.carbonKgCO2e])));
         assert(entry.startMinutes == done.activityLog(k-1).endMinutes);
     end
     assert(numel(unique([done.activityLog(3:8).activityId])) == 6);
@@ -103,6 +99,7 @@ function test_ecomaxx_daily_routine()
     assert(ismember(ids.interaction.entrance, nearby));
 
     custom = config;
+    custom.activities.class = rmfield(custom.activities.class, {'kind', 'choices'});
     custom.activities.class.id = -99;
     custom.activities.class.minutes = 7;
     custom.activities.class.options = {'Test only'};

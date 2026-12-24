@@ -11,7 +11,7 @@ function test_ecomaxx_meals()
     slots = {a.breakfast, a.lunch, a.dinner};
     locations = {'apartment', 'university', 'apartment'};
     meals = eco_meals();
-    components = {'lifecycleWaterL','foodCarbonKgCO2e','electricityCarbonKgCO2e'};
+    components = {'transportCarbonKgCO2e','lifecycleWaterL','foodCarbonKgCO2e','electricityCarbonKgCO2e'};
 
     for s = 1:numel(slots)
         slot = slots{s};
@@ -77,12 +77,21 @@ function test_ecomaxx_meals()
     % Appending to a Task 004 log preserves both calculated and pending rows.
     legacy = campus;
     legacy.activityLog = rmfield(campus.activityLog, components);
+    % Both trips and classes were placeholders in that schema.
+    for k = 3:4
+        legacy.activityLog(k).engineeringStatus = 'developer placeholder';
+        legacy.activityLog(k).choice = [];
+        legacy.activityLog(k).energyKWh = NaN;
+        legacy.activityLog(k).waterLitres = NaN;
+        legacy.activityLog(k).carbonKgCO2e = NaN;
+    end
     updated = take(legacy, a.lunch, 3);
-    assert(isequaln(updated.activityLog(1:end-1), campus.activityLog));
+    assert(isequaln(rmfield(updated.activityLog(1:end-1), components), legacy.activityLog));
+    assert(isequaln(updated.activityLog(1:2), campus.activityLog(1:2)));
     for k = 3:4
         row = updated.activityLog(k);
-        assert(all(isnan([row.energyKWh row.waterLitres row.carbonKgCO2e ...
-            row.lifecycleWaterL row.foodCarbonKgCO2e row.electricityCarbonKgCO2e])));
+        assert(all(isnan([row.transportCarbonKgCO2e row.lifecycleWaterL ...
+            row.foodCarbonKgCO2e row.electricityCarbonKgCO2e])));
     end
     disp('All 18 meal choices, feedback, rejection and log compatibility checks passed.');
 end

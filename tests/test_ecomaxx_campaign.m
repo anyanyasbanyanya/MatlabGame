@@ -62,7 +62,9 @@ function test_ecomaxx_campaign()
         meals = attempt.activityLog([2 5 7]);
         assert(isequal([meals.choice], [1 1 1]) && all(isfinite([meals.foodCarbonKgCO2e])));
         fixtures = attempt.activityLog([3 4 6]);
-        assert(all(isnan([fixtures.energyKWh fixtures.waterLitres fixtures.carbonKgCO2e])));
+        assert(isequal([fixtures.choice], [2 0 1]));
+        assert(all(abs([fixtures.transportCarbonKgCO2e] - [0.260 0 0.425]) < 1e-12));
+        assert(all([fixtures.electricityCarbonKgCO2e] == 0));
         assert(isequal({attempt.responsibilities.label}, {done.config.rules.label}));
         assert(all([attempt.responsibilities.completed]));
         assertUnavailable(attempt);
@@ -111,13 +113,12 @@ function test_ecomaxx_campaign()
     % Override one selected day's schedule and verify the retry reuses it.
     campaign.days(2).startMinutes = 430;
     campaign.days(2).config.deadline = 470;
-    campaign.days(2).config.activities.class.minutes = 7;
     campaign.days(2).config.rules(3).label = 'Custom class';
     [campaign, daily] = ecomaxx_campaign_state('start', campaign, 2);
     assertFresh(daily, campaign.days(2));
     daily = take(daily, daily.config.activities.outbound, 2);
     daily = take(daily, daily.config.activities.class, 1);
-    assert(daily.completed(3) && daily.timeMinutes == 457);
+    assert(daily.completed(3) && daily.timeMinutes == 510);
     campaign = ecomaxx_campaign_state('abandon', campaign, daily.attemptId);
     [campaign, daily] = ecomaxx_campaign_state('start', campaign, 2);
     assertFresh(daily, campaign.days(2));
