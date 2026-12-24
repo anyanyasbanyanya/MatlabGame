@@ -5,23 +5,28 @@ function guide = ecomaxx_daily_guide(attempt)
     guide.initial = 1;
     guide.values = nan(1,4);
     guide.amounts = cell(1,4);
-    reason = 'No complete footprint was saved for this attempt.';
-    if ~isfield(attempt,'footprint') || isempty(attempt.footprint) || ~attempt.footprint.dataComplete
-        if isfield(attempt,'footprint') && isstruct(attempt.footprint) && isfield(attempt.footprint,'reason')
-            reason = attempt.footprint.reason;
+    day = [];
+    if isfield(attempt, 'footprint')
+        day = attempt.footprint;
+    end
+    if isempty(day) || ~day.dataComplete
+        reason = 'No complete footprint was saved for this attempt.';
+        if isstruct(day) && isfield(day, 'reason')
+            reason = day.reason;
         end
         guide.text = repmat({['Unavailable. ' reason]},1,4);
         return
     end
-    day = attempt.footprint;
     guide.values = [day.energyKWh day.directWaterL day.lifecycleWaterL day.carbonKgCO2e];
     b = day.breakdown;
     action = b(1:numel(day.events));
     passive = b(numel(action)+1:end);
+    passiveLabels = {passive.label};
     [~, idx] = ismember({'refrigerator','lighting','microwave_standby', ...
-        'tv_standby','computer_standby'}, {passive.label});
+        'tv_standby','computer_standby'}, passiveLabels);
     guide.amounts{1} = [sum([action.energyKWh]) passive(idx).energyKWh];
-    guide.amounts{2} = [sum([action.directWaterL]) passive(strcmp({passive.label},'toilet_baseline_topup')).directWaterL];
+    topup = passive(strcmp(passiveLabels, 'toilet_baseline_topup'));
+    guide.amounts{2} = [sum([action.directWaterL]) topup.directWaterL];
     ingredients = ismember({action.label},{'kettle','breakfast','lunch','dinner'});
     guide.amounts{3} = [action(ingredients).lifecycleWaterL];
     guide.amounts{4} = [day.electricityCarbonKgCO2e day.foodCarbonKgCO2e day.transportCarbonKgCO2e];
