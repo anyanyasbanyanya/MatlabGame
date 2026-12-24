@@ -1,5 +1,8 @@
-function [result, finish] = ecomaxx_interact(nearby, state)
+function [result, finish] = ecomaxx_interact(nearby, state, picker)
     % Dispatch only detected objects. No selection means no activity.
+    if nargin < 3
+        picker = @listdlg;
+    end
     result = [];
     finish = false;
     if isempty(nearby)
@@ -8,7 +11,7 @@ function [result, finish] = ecomaxx_interact(nearby, state)
     activities = arrayfun(@ecomaxx_activity, nearby);
     index = 1;
     if numel(activities) > 1
-        [index, ok] = listdlg('Name', 'Nearby objects', ...
+        [index, ok] = picker('Name', 'Nearby objects', ...
             'PromptString', 'Choose an object', 'SelectionMode', 'single', ...
             'ListString', {activities.name});
         if ~ok
@@ -38,6 +41,16 @@ function [result, finish] = ecomaxx_interact(nearby, state)
             if state.config.development
                 activity = a.outbound;
             end
+        case i.stove
+            [action, ok] = picker('Name', activity.name, ...
+                'PromptString', 'Choose a kitchen activity', 'SelectionMode', 'single', ...
+                'ListString', {'Use stove', 'Make tea or coffee'});
+            if ~ok
+                return
+            end
+            if action == 2
+                activity = ecomaxx_activity(i.kettle);
+            end
         case i.fridge
             if state.config.development
                 if strcmp(state.phase, 'morning')
@@ -51,6 +64,6 @@ function [result, finish] = ecomaxx_interact(nearby, state)
         uiwait(msgbox('In development', activity.name, 'modal'));
         result = ecomaxx_activity_result(activity, []);
     else
-        result = ecomaxx_choose_activity(activity);
+        result = ecomaxx_choose_activity(activity, picker);
     end
 end

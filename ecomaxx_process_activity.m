@@ -22,15 +22,21 @@ function [state, message] = ecomaxx_process_activity(state, result)
         return
     end
     selected = strcmp(activity.options, result.option) & activity.minutes == duration;
+    if nnz(selected) ~= 1
+        message = 'Unknown activity or option.';
+        return
+    end
+    choice = [];
+    if isfield(activity, 'choices') && ~isempty(activity.choices)
+        choice = activity.choices(:, selected).';
+    end
     if isfield(result, 'choice')
-        if ~isnumeric(result.choice) || ~isscalar(result.choice) || ~isfield(activity, 'choices')
+        if ~isnumeric(result.choice) || isempty(choice) || ~isequal(choice, result.choice)
             message = 'Unknown activity or option.';
             return
         end
-        selected = selected & activity.choices == result.choice;
-    end
-    if nnz(selected) ~= 1
-        message = 'Unknown activity or option.';
+    elseif numel(choice) > 1
+        message = 'Missing drink and fill choice.';
         return
     end
 
@@ -94,7 +100,7 @@ function [state, message] = ecomaxx_process_activity(state, result)
             message = sprintf('%s requires the %s.', activity.name, required);
             return
         end
-        entry.choice = activity.choices(selected);
+        entry.choice = choice;
         event = eco_event(activity.kind, entry.choice, location);
         assert(isequal(event.durationMinutes, duration), 'Activity duration mismatch.');
         eco_check(event.energyKWh, 'electricity');
