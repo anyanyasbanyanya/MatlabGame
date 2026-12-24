@@ -4,22 +4,28 @@ function options=eco_options(kind,location)
 if nargin<2, location='home'; end
 C=eco_constants();
 switch kind
-    case 'shower'
-        labels={'Short','Medium','Long'}; values={5,10,20};
-    case 'microwave'
-        labels={'Short warming','Medium warming','Long warming'}; values={1,3,5};
-    case {'tv','computer'}
-        labels={'30 minutes','60 minutes','120 minutes'}; values={30,60,120};
-    case 'stove'
-        labels={'5 minutes','10 minutes','15 minutes','25 minutes','30 minutes'}; values={5,10,15,25,30};
-    case 'oven'
-        labels={'15 minutes','30 minutes','45 minutes','60 minutes'}; values={15,30,45,60};
+    case {'shower', 'microwave', 'tv', 'computer', 'stove', 'oven', 'class', 'sink'}
+        minutes = eco_minute_choices(kind);
+        values = num2cell(minutes);
+        switch kind
+            case 'shower'
+                labels = {'Short', 'Medium', 'Long'};
+            case 'microwave'
+                labels = {'Short warming', 'Medium warming', 'Long warming'};
+            case 'class'
+                labels = {'No laptop', 'Laptop for 30 minutes', 'Laptop for entire class'};
+            case 'sink'
+                labels = {'Short (1 min)', 'Medium (2 min)', 'Long (3 min)'};
+            otherwise
+                labels = cell(size(minutes));
+                for k = 1:numel(minutes)
+                    labels{k} = sprintf('%d minutes', minutes(k));
+                end
+        end
     case {'breakfast','lunch','dinner'}
         m=eco_meals(); labels={m.name}; values=num2cell([m.id]);
     case {'commute_out','commute_return'}
         labels=C.transportNames; values={1,2,3};
-    case 'class'
-        labels={'No laptop','Laptop for 30 minutes','Laptop for entire class'}; values={0,30,60};
     case 'kettle'
         p={'Tea','Coffee'}; fills={'minimum fill','typical fill','full kettle'};
         labels=cell(1,6); values=cell(1,6); n=0;
@@ -34,8 +40,6 @@ switch kind
         labels={'One eco wash'}; values={1};
     case 'toilet'
         labels={'Flush'}; values={1};
-    case 'sink'
-        labels={'Short (1 min)','Medium (2 min)','Long (3 min)'}; values={1,2,3};
     case 'dishwashing'
         labels={'Basin','Tap off while scrubbing','Running tap'}; values={1,2,3};
     otherwise
