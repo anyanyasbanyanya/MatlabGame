@@ -73,7 +73,8 @@ function [campaign, attempt] = finishAttempt(campaign, daily)
     attempt.developerMode = campaign.developerMode;
     attempt.mandatorySatisfied = all(daily.completed);
     attempt.footprint = ecomaxx_attempt_footprint(daily.activityLog, daily.config);
-    attempt.evaluation = eco_score(attempt.footprint, active.day, attempt.mandatorySatisfied);
+    attempt.evaluation = eco_score(attempt.footprint, active.day, ...
+        attempt.mandatorySatisfied, sum(~daily.completed));
     attempt.developerPassed = campaign.developerMode && attempt.evaluation.passed;
     attempt.sustainabilityScore = attempt.evaluation.score;
     attempt.environmentalTarget = attempt.evaluation.targetDescription;

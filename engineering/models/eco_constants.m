@@ -50,6 +50,7 @@ C.ingredientNames={'bread','cheese','tomato','eggs','pasta','rice','chicken','ve
 C.ingredientWaterLPerKg=[1300 5000 180 3300 1900 3400 4300 300 250 15400];
 C.ingredientCarbonKgPerKg=[1.57 23.88 2.09 4.67 1.57 4.45 9.87 .53 .46 99.48];
 C.scoreWeights = ones(1,5)/5;
+C.penaltyPerMissingResponsibility = 0.15;
 C.lowTierMax = [3.2 90 1005 0 2.4];
 C.moderateTierMax = [5.3 145 1330 .52 3.3];
 C.applianceTargetKWh = 1.87;

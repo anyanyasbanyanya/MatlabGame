@@ -9,6 +9,7 @@ function test_ecomaxx_scoring()
         assert(~any(strcmp(ecomaxx_score_lines(a),'Next time')));
     end
 
+    checkPenalties(c);
     checkProfiles();
     c = ecomaxx_report_history();
     checkAdvice(c.history(1),c.days(1).config);
@@ -39,6 +40,50 @@ function test_ecomaxx_scoring()
 
     checkBoundaries(a);
     disp('Campaign scoring, normal route, replay selection and weekly totals passed.');
+end
+
+function checkPenalties(c)
+    % Replay a successful day and go straight to bed.
+    [c,state] = ecomaxx_campaign_state('start',c,1);
+    [replay,a] = ecomaxx_campaign_state('finish',c,ecomaxx_finish_day(state,true));
+    s = a.evaluation;
+    assert(s.environmentalScore == 100 && s.missingCount == 6);
+    assert(abs(s.responsibilityPenalty-0.9) < 1e-9 && abs(a.sustainabilityScore-10) < 1e-9);
+    assert(~s.passed && ~s.star && ~s.targetMet && strcmp(s.rank,'Below passing score'));
+    report = ecomaxx_campaign_report(replay.history);
+    assert(report.bestAttemptIndex(1) == 1 && report.bestScores(1) == 100);
+    lines = ecomaxx_score_lines(a);
+    assert(all(ismember({'Environmental score: 100 / 100','Incomplete responsibilities: 6', ...
+        'Responsibility penalty: 90%','Final score: 10 / 100','Rank: Below passing score'},lines)));
+    for k = 1:5
+        assert(any(strcmp(lines,[s.categoryNames{k} ': 100 / 100'])));
+    end
+
+    % Hold the footprint and required actions constant while varying the flags.
+    done = ecomaxx_finish_day(ecomaxx_test_route(state),true);
+    expected = [100 85 70 55 40 25 10];
+    for missing = 0:6
+        done.completed(1:missing) = false;
+        [~,a] = ecomaxx_campaign_state('finish',c,done);
+        s = a.evaluation;
+        assert(s.missingCount == missing && s.environmentalScore == 100);
+        assert(abs(s.score-expected(missing+1)) < 1e-9);
+        assert(s.targetMet == (missing <= 2) && s.passed == (missing == 0));
+        assert(s.star == s.passed && all(s.categoryScores == 100));
+    end
+    d = a.footprint;
+    legacy = eco_score(d,1,false);
+    assert(isnan(legacy.missingCount) && legacy.score == 100 && ~legacy.passed);
+    for day = 2:7
+        s = eco_score(d,day,false,3);
+        assert(s.targetMet == (day ~= 7) && ~s.passed);
+    end
+    d.requiredActionsPresent = false;
+    s = eco_score(d,1,true,0);
+    assert(~s.passed && ~s.star && s.score == 100 && s.responsibilityPenalty == 0);
+    d.directWaterL = NaN;
+    s = eco_score(d,1,false,2);
+    assert(~s.dataValid && isnan(s.environmentalScore) && isnan(s.score));
 end
 
 function checkAdvice(a,config)
@@ -124,6 +169,11 @@ function checkBoundaries(a)
             passed = shortfall == 0 || limit == c.starScore;
             s = check(a,d,day,met,passed);
             assert(abs(s.score-score)<1e-9);
+            if score == 80
+                partial = eco_score(d,7,false,2);
+                assert(abs(partial.score-56) < 1e-9 && ~partial.targetMet);
+                assert(isequal(partial.categoryScores,s.categoryScores));
+            end
             assert(s.star == (limit == c.starScore && shortfall == 0));
         end
     end
