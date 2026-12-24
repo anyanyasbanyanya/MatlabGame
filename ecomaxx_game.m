@@ -43,7 +43,7 @@ function ecomaxx_game()
                 if ~isempty(attempt)
                     [lines, heading] = ecomaxx_responsibility_lines(daily);
                     summary = [lines, completionLines(campaign, attempt)];
-                    choose = @(buttons) questdlg(summary, heading, buttons{:}, buttons{1});
+                    choose = @(buttons) ecomaxx_show_summary(attempt, summary, heading, buttons);
                     dayNumber = ecomaxx_completion_day(campaign, attempt, choose, @showReport);
                 end
             else

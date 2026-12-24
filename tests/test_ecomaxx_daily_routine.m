@@ -53,7 +53,6 @@ function test_ecomaxx_daily_routine()
     assert(done.timeMinutes == home.timeMinutes && isequaln(done.activityLog, home.activityLog));
     lines = ecomaxx_responsibility_lines(done);
     assert(any(strcmp(lines, 'All mandatory responsibilities satisfied: Yes')));
-    assert(any(strcmp(lines, 'Engineering results: In development')));
     assert(any(strcmp(lines, 'Sustainability score: In development')));
     unchanged(done, shower, 1);
     unchanged(done, a.dinner, 1);

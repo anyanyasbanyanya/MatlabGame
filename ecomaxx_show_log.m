@@ -10,14 +10,17 @@ function ecomaxx_show_log(state)
     rows = cell(numel(entries), 5);
     for k = 1:numel(entries)
         entry = entries(k);
-        activity = ecomaxx_resolve_activity(state.config, entry.activityId);
-        name = activity.name;
-        if strcmp(entry.engineeringStatus, 'developer placeholder')
-            name = sprintf('[DEV] %s', activity.name);
+        [~, activity] = ecomaxx_log_event(entry, state.config);
+        name = 'Recorded activity';
+        if ~isempty(activity), name = activity.name; end
+        if isfield(entry,'engineeringStatus') && strcmp(entry.engineeringStatus, 'developer placeholder')
+            name = sprintf('[DEV] %s', name);
         end
-        rows(k, :) = {name, entry.option, ...
-            ecomaxx_format_time(entry.startMinutes), ...
-            ecomaxx_format_time(entry.endMinutes), entry.durationMinutes};
+        rows(k,:) = {name, 'Unavailable', 'Unavailable', 'Unavailable', 'Unavailable'};
+        if isfield(entry,'option'), rows{k,2} = entry.option; end
+        if isfield(entry,'startMinutes'), rows{k,3} = ecomaxx_format_time(entry.startMinutes); end
+        if isfield(entry,'endMinutes'), rows{k,4} = ecomaxx_format_time(entry.endMinutes); end
+        if isfield(entry,'durationMinutes'), rows{k,5} = entry.durationMinutes; end
     end
 
     viewer = dialog('Name', heading, 'Position', [0 0 680 390]);
@@ -26,9 +29,12 @@ function ecomaxx_show_log(state)
         'Data', rows, 'RowName', [], 'ColumnEditable', false(1, 5), ...
         'ColumnName', {'Activity', 'Option', 'Start', 'End', 'Duration (min)'}, ...
         'ColumnWidth', {145 245 65 65 105}, 'CellSelectionCallback', @selectRow);
-    detail = uicontrol(viewer, 'Style', 'text', 'Position', [15 10 535 110], ...
+    detail = uicontrol(viewer, 'Style', 'text', 'Position', [15 10 425 110], ...
         'HorizontalAlignment', 'left');
-    showDetail(numel(entries));
+    selected = numel(entries);
+    showDetail(selected);
+    uicontrol(viewer, 'Style', 'pushbutton', 'Position', [452 50 218 30], ...
+        'String', 'What do these numbers mean?', 'Callback', @openGuide);
     uicontrol(viewer, 'Style', 'pushbutton', 'Position', [580 10 90 30], ...
         'String', 'Close', 'Callback', @(~, ~) delete(viewer));
     uiwait(viewer);
@@ -39,8 +45,13 @@ function ecomaxx_show_log(state)
         end
     end
 
+    function openGuide(~, ~)
+        ecomaxx_show_guide(viewer, ecomaxx_row_guide(entries(selected), state.config));
+    end
+
     function showDetail(index)
-        title = sprintf('Row %d: %s - %s', index, rows{index,1}, entries(index).option);
+        selected = index;
+        title = sprintf('Row %d: %s - %s', index, rows{index,1}, rows{index,2});
         set(detail, 'String', [{title}, ecomaxx_log_footprint(entries(index))]);
     end
 end
