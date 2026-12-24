@@ -1,8 +1,20 @@
-function lines = ecomaxx_activity_feedback(entry)
+function lines = ecomaxx_activity_feedback(entry, activity)
     % Format the accepted activity from its committed log row.
     summary = ecomaxx_option_label(entry.option, entry.durationMinutes);
     ids = ecomaxx_ids();
     if entry.activityId < 0 && strcmp(entry.engineeringStatus, 'calculated')
+        if nargin < 2
+            activity = ecomaxx_resolve_activity(ecomaxx_daily_config(), entry.activityId);
+        end
+        if ~isempty(activity) && ismember(activity.kind, {'commute_out', 'commute_return'})
+            lines = {sprintf('%s - one way (%d min)', entry.option, entry.durationMinutes), ...
+                sprintf('Transport carbon: %.3f kg CO2e', entry.transportCarbonKgCO2e)};
+            return
+        elseif ~isempty(activity) && strcmp(activity.kind, 'class')
+            lines = {summary, sprintf('Laptop electricity: %g kWh', entry.energyKWh), ...
+                sprintf('Electricity-related carbon: %g kg CO2e', entry.electricityCarbonKgCO2e)};
+            return
+        end
         lines = {summary, sprintf('Electricity: %g kWh', entry.energyKWh), ...
             sprintf('Direct water: %g L', entry.waterLitres), ...
             sprintf('Lifecycle water: %g L', entry.lifecycleWaterL), ...

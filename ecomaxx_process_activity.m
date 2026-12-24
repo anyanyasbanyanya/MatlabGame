@@ -22,6 +22,13 @@ function [state, message] = ecomaxx_process_activity(state, result)
         return
     end
     selected = strcmp(activity.options, result.option) & activity.minutes == duration;
+    if isfield(result, 'choice')
+        if ~isnumeric(result.choice) || ~isscalar(result.choice) || ~isfield(activity, 'choices')
+            message = 'Unknown activity or option.';
+            return
+        end
+        selected = selected & activity.choices == result.choice;
+    end
     if nnz(selected) ~= 1
         message = 'Unknown activity or option.';
         return
@@ -37,6 +44,10 @@ function [state, message] = ecomaxx_process_activity(state, result)
         end
         if isMeal && any([state.activityLog.activityId] == id)
             message = sprintf('%s already eaten today.', activity.name);
+            return
+        end
+        if id == a.class.id && any([state.activityLog.activityId] == id)
+            message = 'Class already attended today.';
             return
         end
         status = 'developer placeholder';
@@ -56,13 +67,6 @@ function [state, message] = ecomaxx_process_activity(state, result)
         return
     end
 
-    % Commutes are atomic. Log the departure location before arrival.
-    if id == a.outbound.id
-        state.phase = 'outbound';
-    elseif id == a.inbound.id
-        state.phase = 'return';
-    end
-
     entry.activityId = result.activityId;
     entry.option = result.option;
     entry.location = state.currentLocation;
@@ -78,10 +82,11 @@ function [state, message] = ecomaxx_process_activity(state, result)
     entry.lifecycleWaterL = NaN;
     entry.foodCarbonKgCO2e = NaN;
     entry.electricityCarbonKgCO2e = NaN;
+    entry.transportCarbonKgCO2e = NaN;
     if calculated
         location = 'home';
         required = 'apartment';
-        if id == a.lunch.id
+        if ismember(id, [a.lunch.id a.class.id a.inbound.id])
             location = 'campus';
             required = 'university';
         end
@@ -98,6 +103,8 @@ function [state, message] = ecomaxx_process_activity(state, result)
         eco_check(event.lifecycleWaterL, 'lifecycle water');
         eco_check(event.foodCarbonKgCO2e, 'food carbon');
         eco_check(event.electricityCarbonKgCO2e, 'electricity carbon');
+        eco_check(event.transportCarbonKgCO2e, 'transport carbon');
+        entry.transportCarbonKgCO2e = event.transportCarbonKgCO2e;
         entry.lifecycleWaterL = event.lifecycleWaterL;
         entry.foodCarbonKgCO2e = event.foodCarbonKgCO2e;
         entry.electricityCarbonKgCO2e = event.electricityCarbonKgCO2e;
@@ -108,10 +115,17 @@ function [state, message] = ecomaxx_process_activity(state, result)
     end
 
     state.timeMinutes = entry.endMinutes;
-    if ~isfield(state.activityLog, 'lifecycleWaterL')
+    if ~isfield(state.activityLog, 'transportCarbonKgCO2e')
         state.activityLog = upgradeLog(state.activityLog, entry);
     end
     state.activityLog(end + 1) = entry;
+
+    % Commutes are atomic. Log the departure location before arrival.
+    if id == a.outbound.id
+        state.phase = 'outbound';
+    elseif id == a.inbound.id
+        state.phase = 'return';
+    end
 
     rules = config.rules;
     matched = [rules.activityId] == id & strcmp({rules.phase}, state.phase);
@@ -135,13 +149,21 @@ function log = upgradeLog(log, entry)
         log = entry([]);
         return
     end
+    predatesChoices = ~isfield(log, 'choice');
+    predatesMeals = ~isfield(log, 'lifecycleWaterL');
     for k = 1:numel(log)
         component = NaN;
         if strcmp(log(k).engineeringStatus, 'calculated')
             component = 0;
         end
-        log(k).lifecycleWaterL = component;
-        log(k).foodCarbonKgCO2e = component;
-        log(k).electricityCarbonKgCO2e = log(k).carbonKgCO2e;
+        if predatesChoices
+            log(k).choice = [];
+        end
+        if predatesMeals
+            log(k).lifecycleWaterL = component;
+            log(k).foodCarbonKgCO2e = component;
+            log(k).electricityCarbonKgCO2e = log(k).carbonKgCO2e;
+        end
+        log(k).transportCarbonKgCO2e = component;
     end
 end

@@ -147,7 +147,7 @@ function state = ecomaxx_play_day(state)
         entry = state.activityLog(end);
         if result.activityId > 0 || strcmp(entry.engineeringStatus, 'calculated')
             activity = ecomaxx_resolve_activity(state.config, entry.activityId);
-            lines = ecomaxx_activity_feedback(entry);
+            lines = ecomaxx_activity_feedback(entry, activity);
             uiwait(msgbox(lines, activity.name, 'modal'));
         end
     end

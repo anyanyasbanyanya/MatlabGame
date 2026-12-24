@@ -7,14 +7,12 @@ function config = ecomaxx_daily_config()
     config.cutoff = 26 * 60;
     config.returnCell = [22 29];
 
-    modes = {'Walking', 'Bus', 'Car'};
-    travelMinutes = [30 20 15];
-    a.breakfast = meal(-1, 'Breakfast', 'morning', 'home');
-    a.outbound = fixture(-2, 'To university', 'morning', modes, travelMinutes);
-    a.class = fixture(-3, 'Class', 'university', {'Attend class'}, 60);
-    a.lunch = meal(-4, 'Lunch', 'university', 'campus');
-    a.inbound = fixture(-5, 'To apartment', 'university', modes, travelMinutes);
-    a.dinner = meal(-6, 'Dinner', 'evening', 'home');
+    a.breakfast = routine(-1, 'Breakfast', 'morning', 'breakfast', 'home');
+    a.outbound = routine(-2, 'To university', 'morning', 'commute_out', 'home');
+    a.class = routine(-3, 'Class', 'university', 'class', 'campus');
+    a.lunch = routine(-4, 'Lunch', 'university', 'lunch', 'campus');
+    a.inbound = routine(-5, 'To apartment', 'university', 'commute_return', 'campus');
+    a.dinner = routine(-6, 'Dinner', 'evening', 'dinner', 'home');
     config.activities = a;
 
     ids = ecomaxx_ids();
@@ -27,15 +25,15 @@ function config = ecomaxx_daily_config()
         'requiresOnTime', {false, false, true, false, false, false});
 end
 
-function activity = fixture(id, name, phase, options, minutes)
-    activity = struct('id', id, 'name', name, 'phase', phase, ...
-        'options', {options}, 'minutes', minutes);
-end
-
-function activity = meal(id, name, phase, location)
-    kind = lower(name);
+function activity = routine(id, name, phase, kind, location)
     options = eco_options(kind, location);
-    activity = fixture(id, name, phase, {options.label}, [options.durationMinutes]);
-    activity.kind = kind;
-    activity.choices = [options.choice];
+    if ismember(kind, {'commute_out', 'commute_return'})
+        % Keep the entrance menu order: Walking (3), Bus (2), Car (1).
+        [found, indices] = ismember([3 2 1], [options.choice]);
+        assert(all(found), 'Missing engineering transport option.');
+        options = options(indices);
+    end
+    activity = struct('id', id, 'name', name, 'phase', phase, ...
+        'options', {{options.label}}, 'minutes', [options.durationMinutes], ...
+        'kind', kind, 'choices', [options.choice]);
 end
