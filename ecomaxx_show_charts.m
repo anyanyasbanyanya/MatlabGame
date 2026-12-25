@@ -12,7 +12,7 @@ function ecomaxx_show_charts(parent, attempts, report)
     else
         % Build before making the window modal so plotting errors cannot lock input.
         viewer = figure('Name',name,'NumberTitle','off','Visible','off', ...
-            'MenuBar','none','ToolBar','none','Color','white', ...
+            'MenuBar','none','ToolBar','none','Color',[.12 .12 .12], ...
             'Units','normalized','Position',[.12 .1 .76 .8]);
         labels = {'Electricity','Direct water','Lifecycle water','Total carbon','Best successful score'};
         units = {'kWh','L','L','kg CO2e','Points out of 100'};
@@ -23,7 +23,7 @@ function ecomaxx_show_charts(parent, attempts, report)
                 ax = subplot(3,2,slots{k},'Parent',viewer);
                 bar(ax,1:7,values(:,k),'FaceColor',colors(4,:));
                 set(ax,'XTick',1:7,'XLim',[.5 7.5]);
-                xlabel(ax,'Day');
+                xlabel(ax,'Day','Color','white');
                 if k == 5, ylim(ax,[0 100]); end
             else
                 ax = subplot(2,2,k,'Parent',viewer);
@@ -31,11 +31,13 @@ function ecomaxx_show_charts(parent, attempts, report)
                 bars.CData = colors;
                 set(ax,'XTick',1:4,'XTickLabel',{'Eco','Typical','High','Player'});
             end
-            title(ax,labels{k});
-            ylabel(ax,units{k});
-            ax.YGrid = 'on';
+            % Keep white ticks outside the white plotting area.
+            set(ax,'Color','white','XColor','white','YColor','white','TickDir','out', ...
+                'YGrid','on','GridColor',[.8 .8 .8],'GridAlpha',1);
+            title(ax,labels{k},'Color','white');
+            ylabel(ax,units{k},'Color','white');
         end
-        sgtitle(viewer,heading,'Interpreter','none');
+        sgtitle(viewer,heading,'Interpreter','none','Color','white');
         set(viewer,'WindowStyle','modal','Visible','on');
         uiwait(viewer);
     end
