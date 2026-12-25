@@ -40,6 +40,9 @@ function state = ecomaxx_play_day(state)
     uicontrol(gameWindow, 'Style', 'pushbutton', 'Units', 'normalized', ...
         'Position', [0.02 0.015 0.23 0.065], 'String', 'Campaign menu', ...
         'Callback', @(~, ~) dispatch(gameWindow, 'escape'));
+    uicontrol(gameWindow, 'Style', 'text', 'Units', 'normalized', ...
+        'Position', [0.26 0.015 0.73 0.055], ...
+        'String', 'E - Interact    L - Log    T - Responsibilities    P - Footprint');
     gameWindow.WindowKeyPressFcn = @(window, event) dispatch(window, event.Key);
     gameWindow.CloseRequestFcn = @(window, ~) dispatch(window, 'escape');
     gameWindow.Visible = 'on';
@@ -51,7 +54,7 @@ function state = ecomaxx_play_day(state)
         if ~isgraphics(window) || isappdata(window, 'EcomaxxDialogOpen')
             return
         end
-        if ismember(key, {'l', 't', 'e', 'escape'})
+        if ismember(key, {'l', 't', 'p', 'e', 'escape'})
             cleanup = onCleanup(@() restoreInput(window));
             setappdata(window, 'EcomaxxDialogOpen', true);
             switch key
@@ -59,6 +62,9 @@ function state = ecomaxx_play_day(state)
                     leaveDay();
                 case 'l'
                     ecomaxx_show_log(state);
+                case 'p'
+                    uiwait(msgbox(ecomaxx_live_footprint(state), ...
+                        'Current environmental footprint', 'modal'));
                 case 't'
                     showResponsibilities();
                 case 'e'
@@ -92,7 +98,7 @@ function state = ecomaxx_play_day(state)
     function leaveDay()
         if ~strcmp(state.phase, 'completed')
             choice = questdlg('Abandon this attempt and return to the campaign menu?', ...
-                'Leave day', 'Abandon day', 'Keep playing', 'Keep playing');
+                'Leave day', 'Abandon day', 'Continue playing', 'Continue playing');
             if ~strcmp(choice, 'Abandon day')
                 return
             end
@@ -137,7 +143,7 @@ function state = ecomaxx_play_day(state)
                 sprintf('Arrival %s (%s)   Deadline %s', ...
                 ecomaxx_format_time(state.arrivalMinutes), arrival, ...
                 ecomaxx_format_time(state.config.deadline)), ...
-                'E - University menu    L - Log    T - Responsibilities'};
+                'Press E for the university menu.'};
             campus.Visible = 'on';
         elseif atUniversity
             playerState.row = state.config.returnCell(1);

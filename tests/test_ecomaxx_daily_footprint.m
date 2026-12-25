@@ -5,7 +5,15 @@ function test_ecomaxx_daily_footprint()
     i = ids.interaction;
     a = state.config.activities;
     tea = ecomaxx_activity(i.kettle);
+    empty = checkLive(state);
+    assert(strcmp(empty{1}, 'Day 1  |  07:00'));
+    assert(strcmp(empty{3}, 'Electricity (kWh): 1.74795'));
+    assert(strcmp(empty{4}, 'Direct water (L): 24'));
+    assert(strcmp(empty{5}, 'Lifecycle water (L): 0'));
     state = take(state,tea,1);
+    drinkLines = checkLive(state);
+    assert(~strcmp(empty{3}, drinkLines{3}));
+    assert(strcmp(drinkLines{5}, 'Lifecycle water (L): 30'));
     state = take(state,a.breakfast,3);
     state = take(state,ecomaxx_activity(i.microwave),2);
     cancelled = ecomaxx_process_activity(state,ecomaxx_activity_result(tea,[]));
@@ -14,6 +22,8 @@ function test_ecomaxx_daily_footprint()
     [same,attempt] = ecomaxx_campaign_state('finish',campaign,open);
     assert(isempty(attempt) && isequaln(same,campaign));
 
+    partial = checkLive(state);
+    assert(strcmp(partial{1}, 'Day 1  |  07:29'));
     done = ecomaxx_finish_day(state,true);
     [campaign,first] = ecomaxx_campaign_state('finish',campaign,done);
     assert(first.finalMinutes == 449 && numel(first.activityLog) == 3);
@@ -30,6 +40,7 @@ function test_ecomaxx_daily_footprint()
     power = [active, 200/365, 4*.010*24, .002*(24-3/60), .003*24, .005*24];
     food = .002*17.6 + .085*1.57 + .150*2.09;
     guide = ecomaxx_daily_guide(first);
+    assert(isequal(partial(3:6), ecomaxx_footprint_lines(guide)));
     closeEnough(guide.values,[sum(power), .25+5+.85+24, 30+161.5+27, sum(power)*.5+food]);
     closeEnough(guide.amounts{1},power);
     closeEnough(guide.amounts{2},[6.1 24]);
@@ -67,6 +78,7 @@ function test_ecomaxx_daily_footprint()
     drink = ecomaxx_row_guide(replay.activityLog(end),state.config);
     has(drink.text{3},'1.7 L'); has(drink.text{3},'30 L');
     replay = take(replay,a.outbound,2); % Bus
+    checkLive(replay);
     replay = take(replay,a.class,1);    % No laptop
     replay = take(replay,a.lunch,6);    % Beef burger
     replay = take(replay,a.inbound,3);  % Car
@@ -121,10 +133,31 @@ function test_ecomaxx_daily_footprint()
     has(missing.text{3},'unavailable');
     legacy = ecomaxx_daily_guide(rmfield(first,'footprint'));
     assert(all(isnan(legacy.values)));
+    normal = ecomaxx_campaign_state('new',false);
+    [normal,fresh] = ecomaxx_campaign_state('start',normal,1);
+    full = ecomaxx_test_route(fresh);
+    live = checkLive(full);
+    [~,finished] = ecomaxx_campaign_state('finish',normal,ecomaxx_finish_day(full,true));
+    assert(isequal(live(3:6), ecomaxx_footprint_lines(ecomaxx_daily_guide(finished))));
     disp('Daily adapter, finish, history and contextual guide checks passed.');
 end
 
+function lines = checkLive(state)
+    before = state;
+    lines = ecomaxx_live_footprint(state);
+    assert(isequaln(before,state));
+    d = ecomaxx_attempt_footprint(state.activityLog,state.config);
+    assert(isequal(lines(3:6), {sprintf('Electricity (kWh): %.6g',d.energyKWh), ...
+        sprintf('Direct water (L): %.6g',d.directWaterL), ...
+        sprintf('Lifecycle water (L): %.6g',d.lifecycleWaterL), ...
+        sprintf('Total carbon (kg CO2e): %.6g',d.carbonKgCO2e)}));
+    has(lines{end},'full-day passive consumption');
+end
+
 function checkIncomplete(campaign,state)
+    lines = ecomaxx_live_footprint(state);
+    has(lines{3},'Unavailable. Row 1');
+    assert(numel(lines) == 5);
     [campaign,attempt] = ecomaxx_campaign_state('finish',campaign,ecomaxx_finish_day(state,true));
     assert(isnan(attempt.evaluation.score) && ~attempt.evaluation.passed && ~attempt.evaluation.star);
     assert(~campaign.unlocked(2));

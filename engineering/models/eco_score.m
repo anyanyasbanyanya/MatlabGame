@@ -15,7 +15,7 @@ else
     if responsibilitiesComplete ~= (missingCount == 0)
         error('Ecomaxx:InvalidInput','Responsibility flag and missing count disagree.');
     end
-    penalty=min(1,C.penaltyPerMissingResponsibility*double(missingCount));
+    penalty=eco_responsibility_penalty(missingCount,C);
 end
 labels={'Electricity','Direct water','Lifecycle water','Transport carbon','Dietary carbon'};
 keys={'energyKWh','directWaterL','lifecycleWaterL','transportCarbonKgCO2e','foodCarbonKgCO2e','controllableApplianceKWh'};
@@ -25,10 +25,7 @@ S=struct('score',NaN,'environmentalScore',NaN,'missingCount',missingCount, ...
     'tiers',{{'Unavailable','Unavailable','Unavailable','Unavailable','Unavailable'}}, ...
     'rank','Unavailable','targetMet',false,'passed',false,'star',false, ...
     'dataValid',false,'responsibilitiesComplete',responsibilitiesComplete,'day',day);
-targetText={'Overall score >= 70','Direct water <= 145 L','Electricity <= 5.3 kWh', ...
-    'Transport <= 0.52 kg CO2e','Controllable appliance energy <= 1.87 kWh', ...
-    'Electricity <= 5.3 kWh AND water <= 145 L AND transport <= 0.52 kg CO2e','Overall score >= 80'};
-S.targetDescription=targetText{day};
+S.targetDescription=eco_target_description(day,C);
 if ~isstruct(D) || ~isscalar(D) || ~all(isfield(D,[keys {'dataComplete','requiredActionsPresent'}])) ...
         || ~isequal(D.dataComplete,true)
     return

@@ -23,7 +23,7 @@ The bathroom's lower-right fixture is provisionally the washer. The cooktop and 
 
 ## Movement and interactions
 
-Move one tile with WASD or the arrow keys. Press **E** to interact on the current tile or one tile up, down, left or right. Letter keys require a compatible keyboard layout. With a Russian layout, use arrows for movement and switch to English for E, L and T.
+Move one tile with WASD or the arrow keys. Press **E** to interact on the current tile or one tile up, down, left or right. Letter keys require a compatible keyboard layout. With a Russian layout, use arrows for movement and switch to English for E, L, T and P.
 
 With no targets, E does nothing. A single target opens directly. For several targets, select one by name. Choose a duration and press OK to confirm, or cancel either list to leave without confirming. The shower offers 5, 10 and 20 minutes. Microwave warming offers 1, 3 and 5 minutes. Television and Computer each offer 30, 60 and 120 minutes. At (13, 24), use the stove to cook, prepare a cold sandwich or make a drink. At (13, 25), use the oven for baked potato and cheese. Breakfast and dinner follow the [daily routine](DAILY_ROUTINE.md). Each accepted choice advances the HUD clock once, records one row and returns control to the game. Moving around the map, waiting, cancellations, inactive objects and developer views leave the clock and log unchanged.
 

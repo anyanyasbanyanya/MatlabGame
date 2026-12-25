@@ -2,16 +2,8 @@ function choice = ecomaxx_show_summary(attempt, lines, heading, buttons)
     choice = '';
     guide = ecomaxx_daily_guide(attempt);
     responsibilities = lines;
-    lines = ecomaxx_score_lines(attempt);
-    lines{end+1} = '';
-    if all(isfinite(guide.values))
-        for k = 1:4
-            lines{end+1} = sprintf('%s: %.6g',guide.labels{k},guide.values(k));
-        end
-    else
-        lines{end+1} = ['Daily footprint: ' guide.text{1}];
-    end
-    lines = [lines, {''}, responsibilities];
+    lines = [ecomaxx_score_lines(attempt), {''}, ecomaxx_footprint_lines(guide), ...
+        {''}, responsibilities];
     viewer = dialog('Name',heading,'Position',[0 0 530 435]);
     movegui(viewer,'center');
     detail = uicontrol(viewer,'Style','edit','Max',2,'Min',0,'Enable','inactive', ...
