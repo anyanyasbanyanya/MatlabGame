@@ -2,41 +2,22 @@ function state = ecomaxx_play_day(state)
     % Play one fresh attempt. The caller owns campaign state and navigation.
 
     [locations, spawns] = ecomaxx_locations();
-    activeMap = locations.(state.currentLocation);
-    [mapHeight, mapWidth] = size(activeMap.floorMap);
-
-    playerState = spawns.(state.currentLocation);
-    playerState.speed = 1;
+    view = state.currentLocation;
+    activeMap = locations.(view);
+    playerState = spawns.(view);
+    overlays = [];
+    player = [];
+    hud = [];
 
     gameWindow = figure('Name', 'Ecomaxx - Campaign day', 'NumberTitle', 'off', ...
         'MenuBar', 'none', 'ToolBar', 'none', 'Visible', 'off');
     closeWindow = onCleanup(@() deleteGameWindow(gameWindow));
 
-    mainAx = axes(Parent=gameWindow);
+    mainAx = axes('Parent', gameWindow);
     hold(mainAx, 'on');
     disableDefaultInteractivity(mainAx);
 
-    axis(mainAx, "equal");
-    axis(mainAx, [0 mapWidth 0 mapHeight]);
-    mainAx.YDir = "reverse";
-
-    overlays = ecomaxx_render_map(mainAx, activeMap);
-
-    player = rectangle(mainAx, ...
-        Position = playerPosition(), ...
-        FaceColor=[0.85 0.33 0.1], ...
-        EdgeColor='black');
-
-    if ~isempty(overlays.foreground)
-        children = mainAx.Children;
-        mainAx.Children = [overlays.foreground; children(children ~= overlays.foreground)];
-    end
-
-    hud = title(mainAx, hudLabel(), 'Interpreter', 'none');
-
-    % Cover the existing axes on campus so layers and player survive the trip.
-    campus = uicontrol(gameWindow, 'Style', 'text', 'Units', 'normalized', ...
-        'Position', [0 0.1 1 0.9], 'Visible', 'off', 'FontSize', 13);
+    loadMap();
     uicontrol(gameWindow, 'Style', 'pushbutton', 'Units', 'normalized', ...
         'Position', [0.02 0.015 0.23 0.065], 'String', 'Campaign menu', ...
         'Callback', @(~, ~) dispatch(gameWindow, 'escape'));
@@ -74,7 +55,7 @@ function state = ecomaxx_play_day(state)
             end
             return
         end
-        if ~strcmp(state.currentLocation, 'apartment') || strcmp(state.phase, 'completed')
+        if strcmp(state.phase, 'completed')
             return
         end
 
@@ -112,50 +93,55 @@ function state = ecomaxx_play_day(state)
     end
 
     function interact()
-        atUniversity = strcmp(state.phase, 'university');
-        if atUniversity
-            result = ecomaxx_university(state);
-        else
-            nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
-                playerState.row, playerState.col);
-            [result, finish] = ecomaxx_interact(nearby, state);
-            if finish && isgraphics(gameWindow)
-                state = ecomaxx_finish_day(state, finish);
-                deleteGameWindow(gameWindow);
-                return
-            end
-        end
-        if ~isgraphics(gameWindow) || isempty(result) || ~result.confirmed
-            return
-        end
-        [state, message] = ecomaxx_process_activity(state, result);
-        if ~isempty(message)
+        nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
+            playerState.row, playerState.col);
+        previous = view;
+        [state, view, finish, message] = ecomaxx_map_interaction(state, view, nearby);
+        if ~isgraphics(gameWindow), return; end
+        if finish
+            state = ecomaxx_finish_day(state, finish);
+            deleteGameWindow(gameWindow);
+        elseif ~isempty(message)
             uiwait(msgbox(message, 'Activity unavailable', 'modal'));
-            return
+        elseif ~strcmp(previous, view)
+            loadMap();
+        else
+            hud.String = hudLabel();
         end
-        hud.String = hudLabel();
-        if strcmp(state.phase, 'university')
-            arrival = 'On time';
-            if state.arrivalMinutes > state.config.deadline
-                arrival = 'Late';
-            end
-            campus.String = {'', 'University', hudLabel(), ...
-                sprintf('Arrival %s (%s)   Deadline %s', ...
-                ecomaxx_format_time(state.arrivalMinutes), arrival, ...
-                ecomaxx_format_time(state.config.deadline)), ...
-                'Press E for the university menu.'};
-            campus.Visible = 'on';
-        elseif atUniversity
+    end
+
+    function loadMap()
+        activeMap = locations.(view);
+        playerState = spawns.(view);
+        playerState.speed = 1;
+        if strcmp(view, 'apartment') && ~isempty(player)
             playerState.row = state.config.returnCell(1);
             playerState.col = state.config.returnCell(2);
-            player.Position = playerPosition();
-            campus.Visible = 'off';
+        elseif strcmp(view, 'street') && strcmp(state.phase, 'evening')
+            playerState.row = activeMap.returnCell(1);
+            playerState.col = activeMap.returnCell(2);
         end
+        cla(mainAx);
+        overlays = ecomaxx_render_map(mainAx, activeMap);
+        player = rectangle(mainAx, 'Position', playerPosition(), ...
+            'FaceColor', [0.85 0.33 0.1], 'EdgeColor', 'black');
+        if ~isempty(overlays.foreground)
+            children = mainAx.Children;
+            mainAx.Children = [overlays.foreground; children(children ~= overlays.foreground)];
+        end
+        hud = title(mainAx, hudLabel(), 'Interpreter', 'none');
     end
 
     function label = hudLabel()
         label = sprintf('Day %d   |   %s   |   %s   |   %s', state.day, ...
-            ecomaxx_format_time(state.timeMinutes), state.currentLocation, state.phase);
+            ecomaxx_format_time(state.timeMinutes), activeMap.name, state.phase);
+        if strcmp(view, 'university')
+            arrival = 'On time';
+            if state.arrivalMinutes > state.config.deadline, arrival = 'Late'; end
+            label = {label, sprintf('Arrival %s (%s)   Deadline %s', ...
+                ecomaxx_format_time(state.arrivalMinutes), arrival, ...
+                ecomaxx_format_time(state.config.deadline))};
+        end
     end
 
     function position = playerPosition()

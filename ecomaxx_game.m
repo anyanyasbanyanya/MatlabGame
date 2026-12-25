@@ -54,16 +54,17 @@ function showHowToPlay()
     c = eco_constants();
     lines = {
         'Controls'
-        'Move with WASD or the arrow keys. Press E beside an object or on campus.'
+        'Move with WASD or the arrow keys. Press E beside an object.'
         'L opens the activity log, T shows responsibilities and P shows your footprint.'
         'The refrigerator and lights run automatically. Esc asks to leave the day.'
         ''
         'Your seven-day campaign'
         'Each day has a different target. Keep your impact low as you complete all six tasks.'
         'Shower for morning hygiene and make breakfast at the stove or oven.'
-        sprintf('Use the entrance to reach university by %s. Attend class and have lunch.', ...
+        'Leave through the door. Press E at the taxi, bus stop or crossing (walk).'
+        sprintf('Arrive by %s. Class is left of the campus exit. Lunch is at the left counter.', ...
             ecomaxx_format_time(config.deadline))
-        'Return home, make dinner and press E beside the bed to end the day.'
+        'Use the exit, enter your apartment, make dinner and press E beside the bed to end the day.'
         ''
         'Scoring and progress'
         'Electricity, water use and emissions determine your environmental score.'

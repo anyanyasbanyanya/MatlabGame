@@ -1,16 +1,15 @@
-function result = ecomaxx_university(state, picker)
-    % Presentation only. Closing the menu leaves E available to reopen it.
-    if nargin < 2
-        picker = @listdlg;
-    end
-    result = [];
+function result = ecomaxx_university(state, nearby, picker)
+    if nargin < 3, picker = @listdlg; end
+    ids = ecomaxx_ids();
+    i = ids.interaction;
     a = state.config.activities;
-    [index, ok] = picker('Name', 'University', ...
-        'PromptString', 'Choose an activity', 'SelectionMode', 'single', ...
-        'ListString', {'Attend class', 'Have lunch', ...
-                       'Return to the apartment'}, 'ListSize', [310 100]);
-    if ok
-        actions = {a.class, a.lunch, a.inbound};
-        result = ecomaxx_choose_activity(actions{index}, picker);
+    if ismember(i.class, nearby)
+        result = ecomaxx_choose_activity(a.class, picker);
+    elseif ismember(i.lunch, nearby)
+        result = ecomaxx_choose_activity(a.lunch, picker);
+    elseif ismember(i.exit, nearby)
+        result = ecomaxx_choose_activity(a.inbound, picker);
+    else
+        result = [];
     end
 end
