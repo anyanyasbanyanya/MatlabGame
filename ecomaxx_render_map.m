@@ -1,21 +1,36 @@
 function overlays = ecomaxx_render_map(ax, map)
+    asset = fullfile(fileparts(mfilename('fullpath')), 'assets', 'maps', map.artwork);
+    if ~isfield(map, 'floorMap')
+        rgb = imread(asset);
+        image(ax, 'CData', rgb);
+        axis(ax, [0.5 size(rgb,2)+0.5 0.5 size(rgb,1)+0.5]);
+        ax.YDir = 'reverse';
+        ax.DataAspectRatio = [1 1 1];
+        overlays = [];
+        return
+    end
     [height, width] = size(map.floorMap);
-    asset = fullfile(fileparts(mfilename('fullpath')), 'assets', 'maps', 'apartmentPXL.png');
+    axis(ax, [0 width 0 height]);
+    ax.YDir = 'reverse';
+    ax.DataAspectRatio = [1 1 1];
     overlays.foreground = [];
     if isfile(asset)
         [rgb, ~, alpha] = imread(asset);
         % Image XData/YData locate pixel centers, not outside edges.
-        pixel = width / size(rgb, 2);
-        assert(height / size(rgb, 1) == pixel, 'Artwork and map aspect ratios differ.');
-        background = image(ax, 'XData', [pixel/2, width-pixel/2], ...
-            'YData', [pixel/2, height-pixel/2], 'CData', rgb);
-        % The sofa crest projects up to 15 pixels into the otherwise clear
-        % lane above it. Keep those painted pixels visible over the player.
-        crest = false(size(rgb, 1), size(rgb, 2));
-        crest(826:835, 1136:1175) = true;
-        crest(836:840, 1131:1185) = true;
-        overlays.foreground = image(ax, 'XData', background.XData, ...
-            'YData', background.YData, 'CData', rgb, 'AlphaData', double(crest));
+        dx = width / size(rgb, 2);
+        dy = height / size(rgb, 1);
+        ax.DataAspectRatio = [dx/dy 1 1];
+        background = image(ax, 'XData', [dx/2, width-dx/2], ...
+            'YData', [dy/2, height-dy/2], 'CData', rgb);
+        if strcmp(map.artwork, 'apartmentPXL.png')
+            % The sofa crest projects up to 15 pixels into the otherwise clear
+            % lane above it. Keep those painted pixels visible over the player.
+            crest = false(size(rgb, 1), size(rgb, 2));
+            crest(826:835, 1136:1175) = true;
+            crest(836:840, 1131:1185) = true;
+            overlays.foreground = image(ax, 'XData', background.XData, ...
+                'YData', background.YData, 'CData', rgb, 'AlphaData', double(crest));
+        end
         if ~isempty(alpha)
             background.AlphaData = double(alpha) / double(intmax(class(alpha)));
         end
@@ -23,6 +38,24 @@ function overlays = ecomaxx_render_map(ax, map)
         drawFallback(ax, map);
     end
     ax.Color = [0 0 0];
+
+    ids = ecomaxx_ids();
+    i = ids.interaction;
+    points = [i.apartment i.taxi i.bus i.crossing i.lunch i.exit];
+    names = {'Home', 'Taxi', 'Bus', 'Walk', 'Lunch', 'Exit to university'};
+    for k = 1:numel(points)
+        [rows, cols] = find(map.interactionMap == points(k));
+        if isempty(rows), continue; end
+        y = min(rows) - 2;
+        if points(k) == i.crossing, y = 31; end
+        if points(k) == i.exit
+            y = max(rows) + 2;
+        end
+        x = mean(cols)-0.5;
+        if points(k) == i.crossing, x = 112; end
+        text(ax, x, y, names{k}, 'HorizontalAlignment', 'center', ...
+            'FontSize', 8, 'Color', 'white', 'BackgroundColor', [0.1 0.1 0.12], 'Margin', 1);
+    end
 
     % Create overlays once, before the player, and toggle their visibility.
     cols = 0:width;
@@ -69,7 +102,10 @@ function drawFallback(ax, map)
                      92 82 88;      % oven
                      211 179 114;   % entrance
                      158 99 86;     % chair
-                     160 153 146]); % counter
+                     160 153 146;   % counter
+                     239 174 44;    % vehicle
+                     68 92 134;     % shelter
+                     85 92 74]);    % obstacle
     [height, width] = size(map.floorMap);
     x = [0.5, width - 0.5];
     y = [0.5, height - 0.5];

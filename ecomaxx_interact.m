@@ -41,12 +41,6 @@ function [result, finish] = ecomaxx_interact(nearby, state, picker, confirm)
             answer = confirm(prompt, 'End day', 'Continue playing', 'End day', 'Continue playing');
             finish = strcmp(answer, 'End day');
             return
-        case i.entrance
-            if strcmp(state.phase, 'evening')
-                uiwait(msgbox('Already home for the evening.', activity.name, 'modal'));
-                return
-            end
-            activity = a.outbound;
         case {i.stove, i.oven}
             recipes = eco_meals();
             if activity.id == i.oven

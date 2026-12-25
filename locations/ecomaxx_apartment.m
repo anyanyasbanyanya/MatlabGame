@@ -1,4 +1,5 @@
 function [apartment, spawn] = ecomaxx_apartment()
+    apartment.artwork = 'apartmentPXL.png';
     ids = ecomaxx_ids();
     f = ids.floor;
     o = ids.object;

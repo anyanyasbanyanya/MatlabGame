@@ -60,15 +60,18 @@ function test_ecomaxx_kitchen()
         assert(isempty(answers) && ~finish && isequaln(state, ecomaxx_process_activity(state, result)));
     end
     campus = ecomaxx_process_activity(state, ecomaxx_activity_result(state.config.activities.outbound, 2));
-    scripts = {0, [1 0], [2 0], [3 0]};
+    scripts = {0, [1 0], [3 0]};
     for k = 1:numel(scripts)
         answers = scripts{k};
-        result = ecomaxx_university(campus, @pick);
-        assert(isempty(answers) && isequaln(campus, ecomaxx_process_activity(campus, result)));
+        [result, view] = ecomaxx_university(campus, @pick);
+        assert(strcmp(view,'university') && isempty(answers));
+        assert(isequaln(campus, ecomaxx_process_activity(campus, result)));
     end
     answers = 0;
-    result = ecomaxx_interact(i.entrance, state, @pick);
-    assert(isempty(answers) && isequaln(state, ecomaxx_process_activity(state, result)));
+    [same, view] = ecomaxx_map_interaction(campus, 'cafeteria', i.lunch, @pick);
+    assert(isempty(answers) && strcmp(view,'cafeteria') && isequaln(same,campus));
+    [cancelled, view] = ecomaxx_map_interaction(state, 'street', i.crossing, @pick, @(varargin) 'Cancel');
+    assert(strcmp(view, 'street') && isequaln(state, cancelled));
     answers = [3 1];
     valid = ecomaxx_interact(stove, state, @pick);
     repeated = ecomaxx_process_activity(state, valid);

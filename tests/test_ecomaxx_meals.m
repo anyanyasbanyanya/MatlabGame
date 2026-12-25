@@ -24,8 +24,8 @@ function test_ecomaxx_meals()
                 duration = 15;
             end
             if s == 2
-                answers = [2 k];
-                result = ecomaxx_university(before, @pick);
+                answers = k;
+                result = ecomaxx_choose_activity(a.lunch, @pick);
             elseif ismember(k, [2 3 4 6])
                 answers = [1 find([2 3 4 6] == k)];
                 result = ecomaxx_interact(ids.interaction.stove, before, @pick);
