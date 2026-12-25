@@ -18,9 +18,11 @@ function lines = ecomaxx_score_lines(attempt)
         end
         lines{end+1} = sprintf('Final score: %.12g / 100',s.score);
         lines{end+1} = ['Rank: ' s.rank award];
+        categoryLines = cell(1,numel(s.categoryNames));
         for k = 1:numel(s.categoryNames)
-            lines{end+1} = sprintf('%s: %.12g / 100',s.categoryNames{k},s.categoryScores(k));
+            categoryLines{k} = sprintf('%s: %.12g / 100',s.categoryNames{k},s.categoryScores(k));
         end
+        lines = [lines categoryLines];
         status = {'Missed','Met'};
         lines{end+1} = sprintf('Target %s: %s',lower(status{1+s.targetMet}),s.targetDescription);
         switch attempt.day
