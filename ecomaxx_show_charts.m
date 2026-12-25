@@ -1,0 +1,43 @@
+function ecomaxx_show_charts(parent, attempts, report)
+    weekly = nargin == 3;
+    if weekly
+        [values,heading] = ecomaxx_chart_data(attempts,report);
+        name = 'Weekly performance';
+    else
+        [values,heading] = ecomaxx_chart_data(attempts);
+        name = 'Daily footprint';
+    end
+    if isempty(values)
+        uiwait(msgbox(heading,name,'modal'));
+    else
+        % Build before making the window modal so plotting errors cannot lock input.
+        viewer = figure('Name',name,'NumberTitle','off','Visible','off', ...
+            'MenuBar','none','ToolBar','none','Color','white', ...
+            'Units','normalized','Position',[.12 .1 .76 .8]);
+        labels = {'Electricity','Direct water','Lifecycle water','Total carbon','Best successful score'};
+        units = {'kWh','L','L','kg CO2e','Points out of 100'};
+        colors = [.10 .56 .40; .16 .45 .72; .88 .39 .12; .49 .30 .70];
+        slots = {3,4,5,6,[1 2]};
+        for k = 1:size(values,2)
+            if weekly
+                ax = subplot(3,2,slots{k},'Parent',viewer);
+                bar(ax,1:7,values(:,k),'FaceColor',colors(4,:));
+                set(ax,'XTick',1:7,'XLim',[.5 7.5]);
+                xlabel(ax,'Day');
+                if k == 5, ylim(ax,[0 100]); end
+            else
+                ax = subplot(2,2,k,'Parent',viewer);
+                bars = bar(ax,1:4,values(:,k),'FaceColor','flat');
+                bars.CData = colors;
+                set(ax,'XTick',1:4,'XTickLabel',{'Eco','Typical','High','Player'});
+            end
+            title(ax,labels{k});
+            ylabel(ax,units{k});
+            ax.YGrid = 'on';
+        end
+        sgtitle(viewer,heading,'Interpreter','none');
+        set(viewer,'WindowStyle','modal','Visible','on');
+        uiwait(viewer);
+    end
+    if isgraphics(parent), figure(parent); end
+end
