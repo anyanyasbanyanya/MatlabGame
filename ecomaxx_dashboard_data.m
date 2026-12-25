@@ -1,14 +1,10 @@
 function view = ecomaxx_dashboard_data(attempt, guide)
     % Keep display rounding separate from bar lengths and recorded outcomes.
-    profiles = eco_reference();
-    typical = profiles(2);
-    view.typical = [typical.energyKWh typical.directWaterL typical.lifecycleWaterL typical.carbonKgCO2e];
-    view.fractions = guide.values ./ view.typical;
-    invalid = ~isfinite(view.fractions) | view.fractions < 0 | view.typical <= 0;
-    view.fractions(invalid) = NaN;
-    view.above = view.fractions > 1;
-    view.fractions(view.above) = 1;
-
+    if nargin == 1
+        view = weeklyView(attempt);
+        return
+    end
+    view = footprintView(guide.values,1);
     view.outcome = 'Unavailable';
     view.score = 'Unavailable';
     view.fraction = NaN;
@@ -45,6 +41,30 @@ function view = ecomaxx_dashboard_data(attempt, guide)
         view.penalty = sprintf('%g%%',-100*s.responsibilityPenalty);
         if s.responsibilityPenalty == 0, view.penalty = '0%'; end
     end
+end
+
+function view = weeklyView(report)
+    view = struct('score','Pending','fraction',NaN,'rank','Finish all seven days', ...
+        'values',nan(1,4),'typical',nan(1,4),'fractions',nan(1,4),'above',false(1,4));
+    if ~report.completed, return; end
+    t = report.weeklyTotals;
+    values = [t.energyKWh t.directWaterL t.lifecycleWaterL t.carbonKgCO2e];
+    view = footprintView(values,numel(report.bestScores));
+    view.score = scoreText(report.score);
+    view.fraction = report.score / 100;
+    view.rank = report.rank;
+end
+
+function view = footprintView(values,days)
+    view.values = values;
+    profiles = eco_reference();
+    typical = profiles(2);
+    view.typical = days * [typical.energyKWh typical.directWaterL typical.lifecycleWaterL typical.carbonKgCO2e];
+    view.fractions = values ./ view.typical;
+    invalid = ~isfinite(view.fractions) | view.fractions < 0 | view.typical <= 0;
+    view.fractions(invalid) = NaN;
+    view.above = view.fractions > 1;
+    view.fractions(view.above) = 1;
 end
 
 function label = scoreText(value)

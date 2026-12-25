@@ -27,10 +27,24 @@ function test_ecomaxx_scoring()
     expected = [28.39832585012087 793.5681081081082 7981.5 35.059362925060434 ...
         14.199162925060435 19.3002 1.56];
     assert(t.days == 7 && t.dataComplete && all(abs(actual-expected) < 1e-8));
+    weekly = ecomaxx_dashboard_data(r);
+    profiles = eco_reference();
+    typical = profiles(2);
+    benchmark = 7 * [typical.energyKWh typical.directWaterL typical.lifecycleWaterL typical.carbonKgCO2e];
+    assert(isequal(weekly.typical,benchmark) && isequal(weekly.values,actual(1:4)));
+    assert(isequal(weekly.fractions,actual(1:4)./benchmark) && ~any(weekly.above));
+    assert(strcmp(weekly.score,'87.14 / 100') && weekly.fraction == r.score/100);
+    above = r;
+    above.weeklyTotals.energyKWh = 1.1 * benchmark(1);
+    weekly = ecomaxx_dashboard_data(above);
+    assert(weekly.above(1) && weekly.fractions(1) == 1 && weekly.values(1) > benchmark(1));
     assert(isequaln(r,ecomaxx_campaign_report(c.history)));
     partial = ecomaxx_campaign_report(c.history(1:end-1));
     assert(~partial.completed && isempty(partial.weeklyTotals) && isnan(partial.score));
 
+    weekly = ecomaxx_dashboard_data(partial);
+    assert(strcmp(weekly.score,'Pending') && isnan(weekly.fraction));
+    assert(all(isnan(weekly.fractions)) && all(isnan(weekly.typical)));
     before = c;
     charts = ecomaxx_chart_data(c.history,r);
     assert(isequal(charts(:,5),r.bestScores(:)));
@@ -46,7 +60,7 @@ function test_ecomaxx_scoring()
             assert(numel(comparisons) == 3 && all(view.fractions == 1) && ~any(view.above));
             assert(all(strncmp(comparisons,{'Electricity','Direct water','Transport carbon'},10)));
         else
-            assert(numel(comparisons) == 1 && strncmp(comparisons{1},'Actual:',7));
+            assert(isscalar(comparisons) && strncmp(comparisons{1},'Actual:',7));
         end
     end
     pending = ecomaxx_chart_data(c.history(1:end-1),partial);

@@ -37,7 +37,7 @@ function [campaign, daily] = startAttempt(campaign, dayNumber)
     validateattributes(dayNumber, {'numeric'}, ...
         {'scalar', 'real', 'finite', 'integer', '>=', 1, '<=', numel(campaign.days)});
     campaign = progress(campaign);
-    if ~campaign.unlocked(dayNumber)
+    if ~campaign.developerMode && ~campaign.unlocked(dayNumber)
         error('Ecomaxx:LockedDay', 'Day %d is locked.', dayNumber);
     end
     if ~isempty(campaign.activeAttempt)
