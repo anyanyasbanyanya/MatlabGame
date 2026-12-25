@@ -62,9 +62,10 @@ function showHowToPlay()
         'Each day has a different target. Keep your impact low as you complete all six tasks.'
         'Shower for morning hygiene and make breakfast at the stove or oven.'
         'Leave through the door. Press E at the taxi, bus stop or crossing (walk).'
-        sprintf('Arrive by %s. Class is left of the campus exit. Lunch is at the left counter.', ...
+        sprintf('Arrive by %s. Press E at university for class, lunch or travel home.', ...
             ecomaxx_format_time(config.deadline))
-        'Use the exit, enter your apartment, make dinner and press E beside the bed to end the day.'
+        'Have lunch opens the cafeteria. Use E at the counter to eat or at the exit to return.'
+        'Travel home, enter your apartment, make dinner and press E beside the bed.'
         ''
         'Scoring and progress'
         'Electricity, water use and emissions determine your environmental score.'

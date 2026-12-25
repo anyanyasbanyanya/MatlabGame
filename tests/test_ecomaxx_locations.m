@@ -3,17 +3,23 @@ function test_ecomaxx_locations()
     ids = ecomaxx_ids();
     i = ids.interaction;
     checkMap(maps.street, spawns.street, [58 128], [i.apartment i.taxi i.bus i.crossing]);
-    checkMap(maps.university, spawns.university, [60 90], [i.class i.lunch i.exit]);
+    checkMap(maps.cafeteria, spawns.cafeteria, [60 90], [i.lunch i.exit]);
+    assert(~isfield(spawns,'university') && ~isfield(maps.university,'floorMap'));
+    assert(all(ismember(maps.cafeteria.interactionMap(:), [0 i.lunch i.exit])));
     root = fileparts(fileparts(mfilename('fullpath')));
+    overview = imfinfo(fullfile(root,'assets','maps',maps.university.artwork));
+    assert(overview.Width == 1672 && overview.Height == 941);
     streetInfo = imfinfo(fullfile(root,'assets','maps',maps.street.artwork));
-    roomInfo = imfinfo(fullfile(root,'assets','maps',maps.university.artwork));
+    roomInfo = imfinfo(fullfile(root,'assets','maps',maps.cafeteria.artwork));
     assert(streetInfo.Width == 2048 && streetInfo.Height == 928);
     assert(roomInfo.Width == 2048 && roomInfo.Height == 1365);
     street = maps.street.collisionMap;
     assert(~street(maps.street.returnCell(1), maps.street.returnCell(2)));
-    assert(street(10,37) && street(21,54) && street(22,79) && street(31,85));
+    assert(street(10,37) && street(21,54) && street(22,79) && street(36,69) && street(37,45));
     assert(~street(31,118) && all(~street(25,37:118)));
-    room = maps.university.collisionMap;
+    assert(all(all(~street(26:34,:))) && ~street(10,127) && ~street(42,15));
+    assert(isempty(ecomaxx_nearby_interactions(maps.street.interactionMap,31,85)));
+    room = maps.cafeteria.collisionMap;
     assert(room(30,31) && room(34,18) && room(40,9) && room(13,48));
     assert(room(20,74) && room(18,85) && ~room(48,31) && ~room(37,20));
     player = struct('row', 21, 'col', 1, 'speed', 1);
@@ -22,6 +28,13 @@ function test_ecomaxx_locations()
     player.col = 47;
     [~, moved] = ecomaxx_move_player(player, 'd', street);
     assert(~moved);
+
+    assert(isequal(ecomaxx_player_position(player,'apartment'),[46 20 1 1]));
+    assert(isequal(ecomaxx_player_position(player,'street'),[45 19 3 3]));
+    assert(isequal(ecomaxx_player_position(player,'cafeteria'),[45.5 19.5 2 2]));
+    [next, moved] = ecomaxx_move_player(player,'s',street);
+    assert(moved && next.col == 47 && next.row == 22);
+    assert(isequal(ecomaxx_nearby_interactions(maps.street.interactionMap,22,47),i.taxi));
 
     campaign = ecomaxx_campaign_state('new', false);
     [~, initial] = ecomaxx_campaign_state('start', campaign, 1);
@@ -35,27 +48,44 @@ function test_ecomaxx_locations()
     cancel = @(varargin) 'Cancel';
     a = home.config.activities;
     stops = [i.crossing i.bus i.taxi];
-    selection = 1;
+    answers = [];
     for k = 1:3
         [same, view] = use(home,'street',stops(k),@pick,cancel);
         assert(strcmp(view,'street') && isequaln(same,home));
         [campus, view] = use(home,'street',stops(k),@pick,travel);
         expected = apply(home,a.outbound,k);
         assert(strcmp(view,'university') && isequaln(campus,expected));
-        assert(numel(campus.activityLog) == 1 && campus.arrivalMinutes == campus.timeMinutes);
+        assert(isscalar(campus.activityLog) && campus.arrivalMinutes == campus.timeMinutes);
         for selection = 1:numel(a.class.options)
-            attended = use(campus,view,i.class,@pick);
+            answers = [1 selection];
+            [attended, view] = use(campus,view,[],@pick);
+            assert(isempty(answers) && strcmp(view,'university'));
             assert(isequaln(attended,apply(campus,a.class,selection)) && attended.completed(3));
         end
+        answers = 2;
+        [inside, view] = use(attended,view,[],@pick);
+        assert(isempty(answers) && strcmp(view,'cafeteria') && isequaln(inside,attended));
         for selection = 1:numel(a.lunch.options)
-            fed = use(attended,view,i.lunch,@pick);
+            answers = selection;
+            [fed, view] = use(inside,view,i.lunch,@pick);
+            assert(isempty(answers) && strcmp(view,'cafeteria'));
             assert(isequaln(fed,apply(attended,a.lunch,selection)) && fed.completed(4));
         end
-        selection = 0;
-        [same, location] = use(fed,view,i.exit,@pick);
-        assert(isequaln(same,fed) && strcmp(location,view));
-        selection = k;
-        [back, view] = use(fed,view,i.exit,@pick);
+        [same, view] = use(fed,view,i.exit,@pick);
+        assert(isequaln(same,fed) && strcmp(view,'university'));
+        answers = [2 1];
+        [same, view] = use(same,view,[],@pick);
+        assert(isequaln(same,fed) && strcmp(view,'cafeteria'));
+        [same, view, ~, message] = use(same,view,i.lunch,@pick);
+        assert(~isempty(message) && isequaln(same,fed) && strcmp(view,'cafeteria'));
+        [same, view] = use(same,view,i.exit,@pick);
+        assert(isequaln(same,fed) && strcmp(view,'university'));
+        answers = [3 0];
+        [same, view] = use(fed,view,[],@pick);
+        assert(isempty(answers) && isequaln(same,fed) && strcmp(view,'university'));
+        answers = [3 k];
+        [back, view] = use(fed,view,[],@pick);
+        assert(isempty(answers));
         assert(strcmp(view,'street') && isequaln(back,apply(fed,a.inbound,k)));
         assert(back.completed(6) && numel(back.activityLog) == 4);
         [same, view] = use(back,view,stops(k),@pick,travel);
@@ -65,7 +95,8 @@ function test_ecomaxx_locations()
     end
     home.timeMinutes = home.config.deadline - a.outbound.minutes(1) + 1;
     late = use(home,'street',i.crossing,@pick,travel);
-    late = use(late,'university',i.class,@pick);
+    answers = [1 1];
+    late = use(late,'university',[],@pick);
     assert(~late.completed(3));
     home.timeMinutes = home.config.cutoff;
     [same, view, ~, message] = use(home,'street',i.taxi,@pick,travel);
@@ -73,8 +104,9 @@ function test_ecomaxx_locations()
     disp('Map connectivity, physical interactions and round trips passed.');
 
     function [index, ok] = pick(varargin)
-        index = selection;
-        ok = selection > 0;
+        index = answers(1);
+        answers(1) = [];
+        ok = index > 0;
     end
 end
 

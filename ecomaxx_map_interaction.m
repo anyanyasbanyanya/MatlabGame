@@ -4,7 +4,7 @@ function [state, view, finish, message] = ecomaxx_map_interaction(state, view, n
     if nargin < 5, confirm = @questdlg; end
     finish = false;
     message = '';
-    if isempty(nearby) || strcmp(state.phase, 'completed')
+    if strcmp(state.phase, 'completed') || (isempty(nearby) && ~strcmp(view, 'university'))
         return
     end
     ids = ecomaxx_ids();
@@ -40,7 +40,14 @@ function [state, view, finish, message] = ecomaxx_map_interaction(state, view, n
             if ~strcmp(answer, 'Travel'), return; end
             result = ecomaxx_activity_result(a.outbound, option);
         case 'university'
-            result = ecomaxx_university(state, nearby, picker);
+            [result, view] = ecomaxx_university(state, picker);
+        case 'cafeteria'
+            if ismember(i.exit, nearby)
+                view = 'university';
+                return
+            end
+            if ~ismember(i.lunch, nearby), return; end
+            result = ecomaxx_choose_activity(a.lunch, picker);
     end
     if isempty(result) || ~result.confirmed, return; end
     [state, message] = ecomaxx_process_activity(state, result);

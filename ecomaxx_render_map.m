@@ -1,6 +1,15 @@
 function overlays = ecomaxx_render_map(ax, map)
-    [height, width] = size(map.floorMap);
     asset = fullfile(fileparts(mfilename('fullpath')), 'assets', 'maps', map.artwork);
+    if ~isfield(map, 'floorMap')
+        rgb = imread(asset);
+        image(ax, 'CData', rgb);
+        axis(ax, [0.5 size(rgb,2)+0.5 0.5 size(rgb,1)+0.5]);
+        ax.YDir = 'reverse';
+        ax.DataAspectRatio = [1 1 1];
+        overlays = [];
+        return
+    end
+    [height, width] = size(map.floorMap);
     axis(ax, [0 width 0 height]);
     ax.YDir = 'reverse';
     ax.DataAspectRatio = [1 1 1];
@@ -32,14 +41,14 @@ function overlays = ecomaxx_render_map(ax, map)
 
     ids = ecomaxx_ids();
     i = ids.interaction;
-    points = [i.apartment i.taxi i.bus i.crossing i.class i.lunch i.exit];
-    names = {'Home', 'Taxi', 'Bus', 'Walk', 'Class', 'Lunch', 'Exit'};
+    points = [i.apartment i.taxi i.bus i.crossing i.lunch i.exit];
+    names = {'Home', 'Taxi', 'Bus', 'Walk', 'Lunch', 'Exit to university'};
     for k = 1:numel(points)
         [rows, cols] = find(map.interactionMap == points(k));
         if isempty(rows), continue; end
         y = min(rows) - 2;
         if points(k) == i.crossing, y = 31; end
-        if points(k) == i.class || points(k) == i.exit
+        if points(k) == i.exit
             y = max(rows) + 2;
         end
         x = mean(cols)-0.5;

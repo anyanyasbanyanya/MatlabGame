@@ -9,9 +9,11 @@ function state = ecomaxx_test_route(state)
     use(i.entrance,[]);
     use(i.crossing,[]);         % Walk
     assert(state.arrivalMinutes == 470);
-    use(i.class,1);             % Class, no laptop
+    use([],[1 1]);             % Class, no laptop
+    use([],2);                 % Enter cafeteria
     use(i.lunch,3);             % Lunch, tomato pasta
-    use(i.exit,1);             % Walk home
+    use(i.exit,[]);
+    use([],[3 1]);             % Walk home
     use(i.apartment,[]);
     use(i.stove,[2 1]);        % Prepare without heat, sandwich
     assert(state.timeMinutes == 585 && all(state.completed));

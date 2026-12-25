@@ -4,7 +4,7 @@ function state = ecomaxx_play_day(state)
     [locations, spawns] = ecomaxx_locations();
     view = state.currentLocation;
     activeMap = locations.(view);
-    playerState = spawns.(view);
+    playerState = [];
     overlays = [];
     player = [];
     hud = [];
@@ -17,7 +17,7 @@ function state = ecomaxx_play_day(state)
     hold(mainAx, 'on');
     disableDefaultInteractivity(mainAx);
 
-    loadMap();
+    loadMap('');
     uicontrol(gameWindow, 'Style', 'pushbutton', 'Units', 'normalized', ...
         'Position', [0.02 0.015 0.23 0.065], 'String', 'Campaign menu', ...
         'Callback', @(~, ~) dispatch(gameWindow, 'escape'));
@@ -55,7 +55,7 @@ function state = ecomaxx_play_day(state)
             end
             return
         end
-        if strcmp(state.phase, 'completed')
+        if strcmp(state.phase, 'completed') || isempty(playerState)
             return
         end
 
@@ -72,7 +72,7 @@ function state = ecomaxx_play_day(state)
         [nextState, moved] = ecomaxx_move_player(playerState, key, activeMap.collisionMap);
         if moved
             playerState = nextState;
-            player.Position = playerPosition();
+            player.Position = ecomaxx_player_position(playerState, view);
         end
     end
 
@@ -93,8 +93,11 @@ function state = ecomaxx_play_day(state)
     end
 
     function interact()
-        nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
-            playerState.row, playerState.col);
+        nearby = [];
+        if ~isempty(playerState)
+            nearby = ecomaxx_nearby_interactions(activeMap.interactionMap, ...
+                playerState.row, playerState.col);
+        end
         previous = view;
         [state, view, finish, message] = ecomaxx_map_interaction(state, view, nearby);
         if ~isgraphics(gameWindow), return; end
@@ -104,26 +107,32 @@ function state = ecomaxx_play_day(state)
         elseif ~isempty(message)
             uiwait(msgbox(message, 'Activity unavailable', 'modal'));
         elseif ~strcmp(previous, view)
-            loadMap();
+            loadMap(previous);
         else
             hud.String = hudLabel();
         end
     end
 
-    function loadMap()
+    function loadMap(previousView)
         activeMap = locations.(view);
+        cla(mainAx);
+        overlays = ecomaxx_render_map(mainAx, activeMap);
+        if strcmp(view, 'university')
+            playerState = [];
+            player = [];
+            hud = title(mainAx, hudLabel(), 'Interpreter', 'none');
+            return
+        end
         playerState = spawns.(view);
         playerState.speed = 1;
-        if strcmp(view, 'apartment') && ~isempty(player)
+        if strcmp(view, 'apartment') && strcmp(previousView, 'street')
             playerState.row = state.config.returnCell(1);
             playerState.col = state.config.returnCell(2);
         elseif strcmp(view, 'street') && strcmp(state.phase, 'evening')
             playerState.row = activeMap.returnCell(1);
             playerState.col = activeMap.returnCell(2);
         end
-        cla(mainAx);
-        overlays = ecomaxx_render_map(mainAx, activeMap);
-        player = rectangle(mainAx, 'Position', playerPosition(), ...
+        player = rectangle(mainAx, 'Position', ecomaxx_player_position(playerState, view), ...
             'FaceColor', [0.85 0.33 0.1], 'EdgeColor', 'black');
         if ~isempty(overlays.foreground)
             children = mainAx.Children;
@@ -138,15 +147,12 @@ function state = ecomaxx_play_day(state)
         if strcmp(view, 'university')
             arrival = 'On time';
             if state.arrivalMinutes > state.config.deadline, arrival = 'Late'; end
-            label = {label, sprintf('Arrival %s (%s)   Deadline %s', ...
+            label = {label, sprintf('Arrival %s (%s)   Deadline %s   |   E - Menu', ...
                 ecomaxx_format_time(state.arrivalMinutes), arrival, ...
                 ecomaxx_format_time(state.config.deadline))};
         end
     end
 
-    function position = playerPosition()
-        position = [playerState.col - 1, playerState.row - 1, 1, 1];
-    end
 
 end
 

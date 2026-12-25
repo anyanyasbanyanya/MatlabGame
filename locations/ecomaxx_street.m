@@ -29,10 +29,22 @@ function [street, spawn] = ecomaxx_street()
     objects(20:21, 99:108) = o.counter;
     objects(20:22, 114:115) = o.obstacle;
     objects(20:24, 119:120) = o.lamp;
-    floorMap(25, 123:124) = f.outside;
+
+    % Main road, side street and paved paths around the lower buildings.
+    floorMap(26:37, :) = f.tile;
+    floorMap(:, 125:128) = f.tile;
+    floorMap(38, 1:65) = f.tile;
+    floorMap(39:40, 14:20) = f.tile;
+    floorMap(41:47, 14:17) = f.tile;
+    floorMap(39:41, 28:46) = f.tile;
+    floorMap(42:43, 36:46) = f.tile;
+    floorMap(44:46, 36:40) = f.tile;
+    objects(35:46, 45:46) = o.lamp;
+    objects(36, 68:71) = o.obstacle;
+    objects(37, 66:73) = o.obstacle;
 
     % Zebra crossing and the opposite pavement, bounded by roofs and trees.
-    floorMap(26:38, 117:120) = f.threshold;
+    floorMap(26:37, 117:120) = f.threshold;
     targets(26:37, 117:120) = i.crossing;
     floorMap(38, 76:121) = f.tile;
     floorMap(39:40, 76:80) = f.tile;

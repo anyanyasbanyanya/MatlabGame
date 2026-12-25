@@ -1,15 +1,19 @@
-function result = ecomaxx_university(state, nearby, picker)
-    if nargin < 3, picker = @listdlg; end
-    ids = ecomaxx_ids();
-    i = ids.interaction;
+function [result, view] = ecomaxx_university(state, picker)
+    if nargin < 2, picker = @listdlg; end
+    result = [];
+    view = 'university';
     a = state.config.activities;
-    if ismember(i.class, nearby)
-        result = ecomaxx_choose_activity(a.class, picker);
-    elseif ismember(i.lunch, nearby)
-        result = ecomaxx_choose_activity(a.lunch, picker);
-    elseif ismember(i.exit, nearby)
-        result = ecomaxx_choose_activity(a.inbound, picker);
-    else
-        result = [];
+    [index, ok] = picker('Name', 'University', ...
+        'PromptString', 'Choose an activity', 'SelectionMode', 'single', ...
+        'ListString', {'Attend class', 'Have lunch', 'Return to apartment'}, ...
+        'ListSize', [310 100]);
+    if ~ok, return; end
+    switch index
+        case 1
+            result = ecomaxx_choose_activity(a.class, picker);
+        case 2
+            view = 'cafeteria';
+        case 3
+            result = ecomaxx_choose_activity(a.inbound, picker);
     end
 end

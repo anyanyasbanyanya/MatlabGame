@@ -3,7 +3,7 @@ function [room, spawn] = ecomaxx_cafeteria()
     f = ids.floor;
     o = ids.object;
     i = ids.interaction;
-    room.name = "University";
+    room.name = "Cafeteria";
     room.artwork = 'university.png';
     floorMap = repmat(f.outside, 60, 90);
     objects = zeros(size(floorMap));
@@ -37,7 +37,6 @@ function [room, spawn] = ecomaxx_cafeteria()
     objects(28:29, 85:86) = o.obstacle;
     objects(30:48, 79:86) = o.counter;
     objects(49:50, 82:86) = o.counter;
-    targets(50, 48:49) = i.class;
     targets(55, 52:56) = i.exit;
 
     room.floorMap = floorMap;
