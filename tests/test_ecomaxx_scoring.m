@@ -30,6 +30,18 @@ function test_ecomaxx_scoring()
     partial = ecomaxx_campaign_report(c.history(1:end-1));
     assert(~partial.completed && isempty(partial.weeklyTotals) && isnan(partial.score));
 
+    before = c;
+    charts = ecomaxx_chart_data(c.history,r);
+    assert(isequal(charts(:,5),r.bestScores(:)));
+    for day = 1:7
+        attempt = c.history([c.history.attemptId] == r.attemptIds(day));
+        guide = ecomaxx_daily_guide(attempt);
+        assert(isequal(charts(day,1:4),guide.values));
+    end
+    pending = ecomaxx_chart_data(c.history(1:end-1),partial);
+    assert(isequal(pending(1:6,:),charts(1:6,:)) && all(isnan(pending(7,:))));
+    assert(isequaln(c,before));
+
     % Old progress flags and scores are insufficient without the evaluation.
     c.history = rmfield(c.history,{'evaluation','footprint'});
     c = ecomaxx_campaign_state('progress',c);

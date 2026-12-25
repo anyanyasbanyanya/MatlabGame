@@ -38,6 +38,20 @@ function test_ecomaxx_daily_footprint()
     for k = 1:4, closeEnough(sum(guide.amounts{k}),guide.values(k)); end
     assert(isequaln(guide,ecomaxx_daily_guide(campaign.history(1))));
 
+    saved = first;
+    saved.activityLog = [];
+    [charts,heading] = ecomaxx_chart_data(saved);
+    closeEnough(charts(4,:),guide.values);
+    has(heading{1},'Incomplete');
+    refs = eco_reference();
+    for k = 1:3
+        d = refs(k);
+        closeEnough(charts(k,:),[d.energyKWh d.directWaterL d.lifecycleWaterL d.carbonKgCO2e]);
+    end
+    saved.footprint.carbonKgCO2e = NaN;
+    assert(isempty(ecomaxx_chart_data(saved)));
+    assert(isempty(ecomaxx_chart_data(rmfield(first,'footprint'))));
+
     drink = ecomaxx_row_guide(first.activityLog(1),state.config);
     pasta = ecomaxx_row_guide(first.activityLog(2),state.config);
     assert(drink.initial == 3 && pasta.initial == 3);
@@ -115,6 +129,7 @@ function checkIncomplete(campaign,state)
     assert(isnan(attempt.evaluation.score) && ~attempt.evaluation.passed && ~attempt.evaluation.star);
     assert(~campaign.unlocked(2));
     guide = ecomaxx_daily_guide(attempt);
+    assert(isempty(ecomaxx_chart_data(attempt)));
     assert(~attempt.footprint.dataComplete && all(isnan(guide.values)));
 end
 
