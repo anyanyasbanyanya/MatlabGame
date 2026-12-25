@@ -6,7 +6,11 @@ Apply these conventions to all future Ecomaxx development tasks.
 - Keep pull request titles concise.
 - Use one short sentence for each merge commit message.
 - Avoid unnecessary commit bodies, bullet points, implementation summaries and testing reports.
-- Put development and testing details in pull request descriptions or task documentation.
+- Limit pull request descriptions to one or two short sentences summarizing the changes. Avoid headings, lists, detailed implementation summaries and testing checklists.
+- Put implementation decisions, test results and manual checklists in the Codex response or separate documentation. Briefly flag important unresolved issues and outstanding verification when needed.
+- Focus commits, pull request titles and descriptions, and merge messages on the main functional changes. Omit routine Markdown changes, including AGENTS.md, READMEs and task documentation. Keep file details in the Codex response.
+- For documentation-only or primarily documentation changes, use a short message such as `Update project documentation`. Mention consequential documentation changes when needed for accurate review.
+- Do not delete existing Markdown files unless explicitly instructed.
 - Preserve Git history. Do not rewrite previous commits.
 
 Example messages include `Simplify activity processing`, `Fix shower duration validation`, `Display best daily score` and `Merge Task 008`.

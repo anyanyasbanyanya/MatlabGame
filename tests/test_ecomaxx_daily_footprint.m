@@ -18,7 +18,8 @@ function test_ecomaxx_daily_footprint()
     [campaign,first] = ecomaxx_campaign_state('finish',campaign,done);
     assert(first.finalMinutes == 449 && numel(first.activityLog) == 3);
     assert(~first.mandatorySatisfied && first.footprint.dataComplete);
-    assert(first.evaluation.score == 100 && first.evaluation.targetMet);
+    assert(first.evaluation.environmentalScore == 100 && first.evaluation.missingCount == 5);
+    assert(first.evaluation.score == 25 && ~first.evaluation.targetMet);
     assert(~first.evaluation.passed && ~first.evaluation.star && ~campaign.unlocked(2));
     [same,duplicate] = ecomaxx_campaign_state('finish',campaign,done);
     assert(isempty(duplicate) && isequaln(same,campaign));

@@ -11,7 +11,18 @@ function lines = ecomaxx_score_lines(attempt)
     if s.dataValid
         award = '';
         if s.star, award = '   |   Star earned'; end
-        lines{end+1} = sprintf('Score %.12g / 100   |   %s%s',s.score,s.rank,award);
+        if isfield(s,'missingCount') && isfinite(s.missingCount)
+            lines{end+1} = sprintf('Environmental score: %.12g / 100',s.environmentalScore);
+            lines{end+1} = sprintf('Incomplete responsibilities: %d',s.missingCount);
+            lines{end+1} = sprintf('Responsibility penalty: %.12g%%',100*s.responsibilityPenalty);
+        end
+        lines{end+1} = sprintf('Final score: %.12g / 100',s.score);
+        lines{end+1} = ['Rank: ' s.rank award];
+        categoryLines = cell(1,numel(s.categoryNames));
+        for k = 1:numel(s.categoryNames)
+            categoryLines{k} = sprintf('%s: %.12g / 100',s.categoryNames{k},s.categoryScores(k));
+        end
+        lines = [lines categoryLines];
         status = {'Missed','Met'};
         lines{end+1} = sprintf('Target %s: %s',lower(status{1+s.targetMet}),s.targetDescription);
         switch attempt.day

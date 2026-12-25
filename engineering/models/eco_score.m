@@ -1,4 +1,4 @@
-function S = eco_score(D, day, responsibilitiesComplete)
+function S = eco_score(D, day, responsibilitiesComplete, missingCount)
 % Evaluate one attempt; the SE1 engine independently checks actual arrival,
 % required sequence, bed confirmation etc. Pass only with complete model data.
 C=eco_constants();
@@ -6,9 +6,22 @@ eco_check(day,'campaign day',true);
 if ~ismember(day,1:7) || ~islogical(responsibilitiesComplete) || ~isscalar(responsibilitiesComplete)
     error('Ecomaxx:InvalidInput','Campaign day 1..7 and logical responsibility flag required.');
 end
+% A Boolean alone gives no count. Legacy calls keep their unpenalized score.
+penalty=0;
+if nargin < 4
+    missingCount=NaN;
+else
+    eco_check(missingCount,'missing responsibilities',true);
+    if responsibilitiesComplete ~= (missingCount == 0)
+        error('Ecomaxx:InvalidInput','Responsibility flag and missing count disagree.');
+    end
+    penalty=min(1,C.penaltyPerMissingResponsibility*double(missingCount));
+end
 labels={'Electricity','Direct water','Lifecycle water','Transport carbon','Dietary carbon'};
 keys={'energyKWh','directWaterL','lifecycleWaterL','transportCarbonKgCO2e','foodCarbonKgCO2e','controllableApplianceKWh'};
-S=struct('score',NaN,'categoryScores',nan(1,5),'categoryNames',{labels}, ...
+S=struct('score',NaN,'environmentalScore',NaN,'missingCount',missingCount, ...
+    'responsibilityPenalty',penalty, ...
+    'categoryScores',nan(1,5),'categoryNames',{labels}, ...
     'tiers',{{'Unavailable','Unavailable','Unavailable','Unavailable','Unavailable'}}, ...
     'rank','Unavailable','targetMet',false,'passed',false,'star',false, ...
     'dataValid',false,'responsibilitiesComplete',responsibilitiesComplete,'day',day);
@@ -38,7 +51,8 @@ for i=1:5
         S.tiers{i}='High';
     end
 end
-S.score=sum(S.categoryScores.*C.scoreWeights);
+S.environmentalScore=sum(S.categoryScores.*C.scoreWeights);
+S.score=max(0,min(100,S.environmentalScore*(1-penalty)));
 S.rank=eco_rank(S.score);
 e=x(1)<=C.moderateTierMax(1)+C.tolerance;
 w=x(2)<=C.moderateTierMax(2)+C.tolerance;
