@@ -50,6 +50,9 @@ function test_ecomaxx_kitchen()
 
     result = ecomaxx_interact(i.fridge, state, @pick);
     assert(isempty(result) && isequaln(state, ecomaxx_process_activity(state, result)));
+    answers = [3 1];
+    result = ecomaxx_interact([i.fridge stove i.lamp], state, @pick);
+    assert(isempty(answers) && result.activityId == i.kettle);
     scripts = {0, [1 0], [1 1 0], [1 2 0], [1 3 0], [2 0]};
     for k = 1:numel(scripts)
         answers = scripts{k};

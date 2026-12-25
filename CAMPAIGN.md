@@ -1,6 +1,6 @@
 # Seven-day campaign
 
-Run `ecomaxx_game` from the repository root in MATLAB. Choose **Start campaign → Play campaign → Day 1**. **Enable developer mode** also enables diagnostic apartment overlays and test-only placeholders. Both modes use the same scores, deadlines and unlock rules. T opens responsibilities and L opens the activity log. Movement, viewing the log and reading a guide cost no game time.
+Run `ecomaxx_game` from the repository root in MATLAB. Choose **Start campaign → Play campaign → Day 1**. **Enable developer mode** also enables diagnostic apartment overlays and test-only placeholders. Both modes use the same scores, deadlines and unlock rules. T opens responsibilities, L opens the activity log and P shows the current footprint including estimated full-day passive consumption. Movement, viewing the log and reading a guide cost no game time.
 
 ## Finishing a day
 

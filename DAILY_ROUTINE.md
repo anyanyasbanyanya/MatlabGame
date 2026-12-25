@@ -4,7 +4,7 @@ Start `ecomaxx_game` from the repository root in MATLAB. Choose **Start campaign
 
 ## Play one day
 
-1. Walk with WASD or arrows. Use E beside the shower for morning hygiene and at the stove or oven for breakfast. T lists responsibilities and L opens the log. Neither costs time.
+1. Walk with WASD or arrows. Use E beside the shower for morning hygiene and at the stove or oven for breakfast. T lists responsibilities, L opens the log and P shows the estimated daily footprint. These views cost no time.
 2. Use E at the main entrance to choose transport. You can skip any morning task. Arrival by 09:00 inclusive **and** attending class satisfy on-time attendance. Arriving late leaves campus activities available.
 3. On campus press E for each menu action. Attend class, have lunch and select return to choose transport home. Cancel or close any list to stay put. T and L still work between menus.
 4. Back at (22, 29), use the stove or oven for dinner. The apartment and any developer overlay are preserved. Only one round trip is available.

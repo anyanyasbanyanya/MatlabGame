@@ -18,13 +18,7 @@ function ecomaxx_game()
                 end
                 playCampaign();
             case 2
-                uiwait(msgbox({ ...
-                    'Move with WASD or the arrow keys.', ...
-                    'Press E near an object or on campus to interact.', ...
-                    'Press T for responsibilities and L for the log.', ...
-                    'In developer mode, use F1-F4 to inspect the map.', ...
-                    'Return home and use E at the bed to finish the day.', ...
-                    'Use Campaign menu or Esc to leave a day.'}, 'How to play', 'modal'));
+                showHowToPlay();
             otherwise
                 return
         end
@@ -53,4 +47,35 @@ function ecomaxx_game()
         end
     end
 
+end
+
+function showHowToPlay()
+    config = ecomaxx_daily_config();
+    c = eco_constants();
+    lines = {
+        'Controls'
+        'Move with WASD or the arrow keys. Press E beside an object or on campus.'
+        'L opens the activity log, T shows responsibilities and P shows your footprint.'
+        'The refrigerator and lights run automatically. Esc asks to leave the day.'
+        ''
+        'Your seven-day campaign'
+        'Each day has a different target. Keep your impact low as you complete all six tasks.'
+        'Shower for morning hygiene and make breakfast at the stove or oven.'
+        sprintf('Use the entrance to reach university by %s. Attend class and have lunch.', ...
+            ecomaxx_format_time(config.deadline))
+        'Return home, make dinner and press E beside the bed to end the day.'
+        ''
+        'Scoring and progress'
+        'Electricity, water use and emissions determine your environmental score.'
+        sprintf('Each missed task costs %g%% of that original score. Your final score sets your rank.', ...
+            100 * c.penaltyPerMissingResponsibility)
+        sprintf('To pass, complete all six tasks, score at least %g/100 and meet the target.', c.minimumScore)
+        sprintf('Pass with at least %g points to earn a star.', c.starScore)
+        'Retry failed days or replay completed ones. Your best passing score is kept.'
+        'You keep all unlocked days even if a replay fails.'
+        ''
+        'Results'
+        'The daily summary explains your footprint. Charts compare it with reference profiles.'
+        'After seven successful days, open the weekly charts to compare days.'};
+    uiwait(msgbox(lines, 'How to play', 'modal'));
 end

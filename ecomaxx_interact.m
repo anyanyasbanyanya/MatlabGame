@@ -1,10 +1,17 @@
-function [result, finish] = ecomaxx_interact(nearby, state, picker)
+function [result, finish] = ecomaxx_interact(nearby, state, picker, confirm)
     % Dispatch only detected objects. No selection means no activity.
     if nargin < 3
         picker = @listdlg;
     end
+    if nargin < 4
+        confirm = @questdlg;
+    end
     result = [];
     finish = false;
+    ids = ecomaxx_ids();
+    i = ids.interaction;
+    % Passive loads have no selectable action.
+    nearby(ismember(nearby, [i.fridge i.lamp])) = [];
     if isempty(nearby)
         return
     end
@@ -20,17 +27,18 @@ function [result, finish] = ecomaxx_interact(nearby, state, picker)
     end
 
     activity = activities(index);
-    ids = ecomaxx_ids();
-    i = ids.interaction;
     a = state.config.activities;
     switch activity.id
         case i.bed
             prompt = 'End the day now?';
-            if ~all(state.completed)
-                prompt = sprintf('End the day with %d incomplete responsibilities?', ...
-                    sum(~state.completed));
+            missing = nnz(~state.completed);
+            if missing > 0
+                penalty = eco_responsibility_penalty(missing, eco_constants());
+                prompt = sprintf(['End the day now?\n\nIncomplete responsibilities: %d\n' ...
+                    'Your environmental score will drop by %g%%.\nYou will not pass the day.'], ...
+                    missing, 100 * penalty);
             end
-            answer = questdlg(prompt, 'Bed', 'End day', 'Cancel', 'Cancel');
+            answer = confirm(prompt, 'End day', 'Continue playing', 'End day', 'Continue playing');
             finish = strcmp(answer, 'End day');
             return
         case i.entrance
@@ -39,8 +47,6 @@ function [result, finish] = ecomaxx_interact(nearby, state, picker)
                 return
             end
             activity = a.outbound;
-        case i.fridge
-            return
         case {i.stove, i.oven}
             recipes = eco_meals();
             if activity.id == i.oven
@@ -72,7 +78,7 @@ function [result, finish] = ecomaxx_interact(nearby, state, picker)
             activity.choices = activity.choices(keep);
     end
     if isempty(activity.options)
-        uiwait(msgbox('In development', activity.name, 'modal'));
+        uiwait(msgbox('No options available.', activity.name, 'modal'));
         result = ecomaxx_activity_result(activity, []);
     else
         result = ecomaxx_choose_activity(activity, picker);

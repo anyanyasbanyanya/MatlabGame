@@ -72,10 +72,18 @@ function checkPenalties(c)
     end
 
     % Hold the footprint and required actions constant while varying the flags.
-    done = ecomaxx_finish_day(ecomaxx_test_route(state),true);
+    routine = ecomaxx_test_route(state);
+    ids = ecomaxx_ids();
     expected = [100 85 70 55 40 25 10];
     for missing = 0:6
-        done.completed(1:missing) = false;
+        routine.completed(1:missing) = false;
+        before = routine;
+        for choice = {'Continue playing', '', 'End day'}
+            [result,finish] = ecomaxx_interact(ids.interaction.bed,routine,[],@confirm);
+            assert(isempty(result) && finish == strcmp(choice{1},'End day'));
+            done = ecomaxx_finish_day(routine,finish);
+            if ~finish, assert(isequaln(done,before)); end
+        end
         [~,a] = ecomaxx_campaign_state('finish',c,done);
         s = a.evaluation;
         assert(s.missingCount == missing && s.environmentalScore == 100);
@@ -96,6 +104,20 @@ function checkPenalties(c)
     d.directWaterL = NaN;
     s = eco_score(d,1,false,2);
     assert(~s.dataValid && isnan(s.environmentalScore) && isnan(s.score));
+
+    function answer = confirm(prompt,~,first,last,default)
+        assert(strcmp(first,'Continue playing') && strcmp(last,'End day') && strcmp(default,first));
+        if missing == 0
+            assert(strcmp(prompt,'End the day now?'));
+        else
+            parts = strsplit(prompt, newline);
+            assert(strcmp(parts{2},sprintf('Incomplete responsibilities: %d',missing)));
+            assert(strcmp(parts{3},sprintf('Your environmental score will drop by %d%%.', ...
+                100-expected(missing+1))));
+            assert(strcmp(parts{4},'You will not pass the day.'));
+        end
+        answer = choice{1};
+    end
 end
 
 function checkAdvice(a,config)
@@ -152,6 +174,16 @@ end
 function checkBoundaries(a)
     c = eco_constants();
     [profiles,~,anchors] = eco_reference();
+    assert(isequal([c.day1Score c.day7Score c.minimumScore c.starScore],[70 80 60 90]));
+    targets = {'Overall score >= 70','Direct water <= 145 L','Electricity <= 5.3 kWh', ...
+        'Transport <= 0.52 kg CO2e','Controllable appliance energy <= 1.87 kWh', ...
+        'Electricity <= 5.3 kWh AND Direct water <= 145 L AND Transport <= 0.52 kg CO2e', ...
+        'Overall score >= 80'};
+    for day = 1:7
+        evaluation = eco_score(profiles(1),day,true);
+        assert(strcmp(eco_target_description(day,c),targets{day}));
+        assert(strcmp(evaluation.targetDescription,targets{day}));
+    end
     keys = {'energyKWh','directWaterL','lifecycleWaterL','transportCarbonKgCO2e','foodCarbonKgCO2e'};
     % Vary each numeric target alone, including each part of the Day 6 conjunction.
     days = [2 3 4 5 6 6 6];
