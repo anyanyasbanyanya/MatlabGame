@@ -4,6 +4,11 @@ function test_ecomaxx_locations()
     i = ids.interaction;
     checkMap(maps.street, spawns.street, [58 128], [i.apartment i.taxi i.bus i.crossing]);
     checkMap(maps.university, spawns.university, [60 90], [i.class i.lunch i.exit]);
+    root = fileparts(fileparts(mfilename('fullpath')));
+    streetInfo = imfinfo(fullfile(root,'assets','maps',maps.street.artwork));
+    roomInfo = imfinfo(fullfile(root,'assets','maps',maps.university.artwork));
+    assert(streetInfo.Width == 2048 && streetInfo.Height == 928);
+    assert(roomInfo.Width == 2048 && roomInfo.Height == 1365);
     street = maps.street.collisionMap;
     assert(~street(maps.street.returnCell(1), maps.street.returnCell(2)));
     assert(street(10,37) && street(21,54) && street(22,79) && street(31,85));

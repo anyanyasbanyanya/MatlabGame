@@ -9,9 +9,9 @@ function [room, spawn] = ecomaxx_cafeteria()
     objects = zeros(size(floorMap));
     targets = zeros(size(floorMap));
 
-    % The dividing wall stops above the passage on rows 46-50.
+    % The dividing wall stops above the passage on rows 47-50.
     floorMap(25:50, 6:30) = f.wood;
-    floorMap(46:50, 31:33) = f.wood;
+    floorMap(47:50, 31:33) = f.wood;
     floorMap(12:50, 34:86) = f.wood;
     floorMap(8:11, 41:86) = f.wood;
     floorMap(6:7, 69:86) = f.wood;
@@ -28,13 +28,13 @@ function [room, spawn] = ecomaxx_cafeteria()
 
     % Pool tables, basketball, air hockey, arcade and side counter.
     objects(11:16, [44:53 57:66]) = o.table;
-    objects([20:28 40:47], [40:46 51:57 62:67]) = o.table;
-    objects(31:36, [40:50 58:67]) = o.table;
+    objects([20:28 40:47], [40:46 51:57 62:68]) = o.table;
+    objects(31:36, [40:50 58:68]) = o.table;
     objects(6:12, 71:75) = o.obstacle;
     objects(6:11, 79:85) = o.table;
-    objects(18:23, 71:78) = o.table;
-    objects(14:26, 84:86) = o.obstacle;
-    objects(27:29, 85:86) = o.obstacle;
+    objects(18:24, 71:78) = o.table;
+    objects(14:27, 84:86) = o.obstacle;
+    objects(28:29, 85:86) = o.obstacle;
     objects(30:48, 79:86) = o.counter;
     objects(49:50, 82:86) = o.counter;
     targets(50, 48:49) = i.class;
