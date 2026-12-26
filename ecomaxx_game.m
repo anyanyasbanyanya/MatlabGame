@@ -1,30 +1,32 @@
 function ecomaxx_game()
-    % Keep one campaign in memory for the lifetime of the main menu.
     projectPath = fileparts(mfilename('fullpath'));
     addpath(fullfile(projectPath, 'locations'));
-    campaign = [];
+    normalCampaign = [];
+    developerCampaign = [];
 
     while true
-        switch menu('Ecomaxx', 'Start campaign', 'How to play', 'Exit')
-            case 1
-                if isempty(campaign)
-                    choice = questdlg( ...
-                        'Choose a campaign mode.', 'Start campaign', ...
-                        'Play campaign', 'Enable developer mode', 'Cancel', 'Play campaign');
-                    if ~ismember(choice, {'Play campaign','Enable developer mode'})
-                        continue
-                    end
-                    campaign = ecomaxx_campaign_state('new', strcmp(choice,'Enable developer mode'));
+        switch mainMenu()
+            case 'Start campaign'
+                choice = questdlg( ...
+                    'Choose a campaign mode.', 'Start campaign', ...
+                    'Play campaign', 'Enable developer mode', 'Cancel', 'Play campaign');
+                switch choice
+                    case 'Play campaign'
+                        normalCampaign = playCampaign(normalCampaign,false);
+                    case 'Enable developer mode'
+                        developerCampaign = playCampaign(developerCampaign,true);
                 end
-                playCampaign();
-            case 2
+            case 'How to play'
                 showHowToPlay();
             otherwise
                 return
         end
     end
 
-    function playCampaign()
+    function campaign = playCampaign(campaign,developerMode)
+        if isempty(campaign)
+            campaign = ecomaxx_campaign_state('new',developerMode);
+        end
         dayNumber = ecomaxx_campaign_menu(campaign);
         while dayNumber > 0
             [campaign, daily] = ecomaxx_campaign_state('start', campaign, dayNumber);
@@ -47,6 +49,34 @@ function ecomaxx_game()
         end
     end
 
+end
+
+function action = mainMenu()
+    action = 'Exit';
+    background = [.08 .10 .13];
+    green = [.36 .90 .66];
+    light = [.96 .97 1];
+    window = dialog('Name','Ecomaxx','Units','pixels','Position',[0 0 520 400], ...
+        'Color',background,'Visible','off','MenuBar','none','ToolBar','none','Resize','off');
+    dashboardLabel(window,[20 290 480 70],'ECOMAXX',52,green,'center','bold');
+    dashboardLabel(window,[20 262 480 30],'Daily Student Sustainability Simulation', ...
+        17,[.76 .81 .87],'center','normal');
+
+    captions = {'Start campaign','How to play','Exit'};
+    colors = [green; light; light];
+    for k = 1:numel(captions)
+        uicontrol(window,'Style','pushbutton','Position',[90 184-(k-1)*68 340 52], ...
+            'String',captions{k},'FontUnits','pixels','FontSize',18,'FontWeight','bold', ...
+            'ForegroundColor',background,'BackgroundColor',colors(k,:),'Callback',@choose);
+    end
+    movegui(window,'center');
+    set(window,'Visible','on');
+    uiwait(window);
+
+    function choose(src,~)
+        action = get(src,'String');
+        delete(window);
+    end
 end
 
 function showHowToPlay()
