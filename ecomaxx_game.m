@@ -1,22 +1,21 @@
 function ecomaxx_game()
-    % Keep one campaign in memory for the lifetime of the main menu.
     projectPath = fileparts(mfilename('fullpath'));
     addpath(fullfile(projectPath, 'locations'));
-    campaign = [];
+    normalCampaign = [];
+    developerCampaign = [];
 
     while true
         switch menu('Ecomaxx', 'Start campaign', 'How to play', 'Exit')
             case 1
-                if isempty(campaign)
-                    choice = questdlg( ...
-                        'Choose a campaign mode.', 'Start campaign', ...
-                        'Play campaign', 'Enable developer mode', 'Cancel', 'Play campaign');
-                    if ~ismember(choice, {'Play campaign','Enable developer mode'})
-                        continue
-                    end
-                    campaign = ecomaxx_campaign_state('new', strcmp(choice,'Enable developer mode'));
+                choice = questdlg( ...
+                    'Choose a campaign mode.', 'Start campaign', ...
+                    'Play campaign', 'Enable developer mode', 'Cancel', 'Play campaign');
+                switch choice
+                    case 'Play campaign'
+                        normalCampaign = playCampaign(normalCampaign,false);
+                    case 'Enable developer mode'
+                        developerCampaign = playCampaign(developerCampaign,true);
                 end
-                playCampaign();
             case 2
                 showHowToPlay();
             otherwise
@@ -24,7 +23,10 @@ function ecomaxx_game()
         end
     end
 
-    function playCampaign()
+    function campaign = playCampaign(campaign,developerMode)
+        if isempty(campaign)
+            campaign = ecomaxx_campaign_state('new',developerMode);
+        end
         dayNumber = ecomaxx_campaign_menu(campaign);
         while dayNumber > 0
             [campaign, daily] = ecomaxx_campaign_state('start', campaign, dayNumber);
