@@ -7,7 +7,7 @@ function dayNumber = ecomaxx_campaign_menu(campaign)
     movegui(window, 'center');
 
     modes = {'Campaign','Developer mode'};
-    progress = sprintf('%s  |  %d of %d days completed', ...
+    progress = sprintf('%s  -  %d of %d days completed', ...
         modes{1+campaign.developerMode}, nnz(campaign.completed), count);
     if all(campaign.completed)
         uicontrol(window,'Style','pushbutton','Position',[620 10 125 28], ...
@@ -36,12 +36,15 @@ function dayNumber = ecomaxx_campaign_menu(campaign)
         elseif campaign.unlocked(n)
             status = 'Unlocked';
             enabled = 'on';
+        elseif campaign.developerMode
+            status = 'Developer access';
+            enabled = 'on';
         end
-        label = sprintf('Day %d  |  %s  |  %s\nTarget: %s\n%s  |  Attempts %d', ...
+        label = sprintf('Day %d  -  %s  -  %s\nTarget: %s\n%s  -  Attempts %d', ...
             day.number, day.name, day.theme, ...
             eco_target_description(day.number, constants), status, campaign.attemptCounts(n));
         if campaign.completed(n)
-            label = sprintf('%s  |  Best: %.2f / 100', label, report.bestScores(n));
+            label = sprintf('%s  -  Best: %.2f / 100', label, report.bestScores(n));
         end
         uicontrol(window, 'Style', 'text', 'Position', [15 y 615 60], ...
             'HorizontalAlignment', 'left', 'String', label);
@@ -54,7 +57,7 @@ function dayNumber = ecomaxx_campaign_menu(campaign)
     uiwait(window);
 
     function chooseDay(n)
-        if isgraphics(window) && campaign.unlocked(n)
+        if isgraphics(window) && (campaign.unlocked(n) || campaign.developerMode)
             dayNumber = n;
             delete(window);
         end

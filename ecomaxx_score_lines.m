@@ -1,17 +1,20 @@
-function lines = ecomaxx_score_lines(attempt)
+function [lines, comparisons, minimumWarning] = ecomaxx_score_lines(attempt)
+    comparisons = {'Actual unavailable'};
+    minimumWarning = '';
     if ~isfield(attempt,'evaluation') || isempty(attempt.evaluation)
         lines = {'Score unavailable. Retry this day to record a scored attempt.'};
         return
     end
     s = attempt.evaluation;
-    d = attempt.footprint;
+    d = [];
+    if isfield(attempt,'footprint'), d = attempt.footprint; end
     c = eco_constants();
     outcomes = {'Retry','Passed'};
     lines = {sprintf('Day %d   |   %s',attempt.day,outcomes{1+s.passed})};
-    if s.dataValid
+    if s.dataValid && ~isempty(d)
         award = '';
         if s.star, award = '   |   Star earned'; end
-        if isfield(s,'missingCount') && isfinite(s.missingCount)
+        if all(isfield(s,{'missingCount','environmentalScore','responsibilityPenalty'})) && isfinite(s.missingCount)
             lines{end+1} = sprintf('Environmental score: %.12g / 100',s.environmentalScore);
             lines{end+1} = sprintf('Incomplete responsibilities: %d',s.missingCount);
             lines{end+1} = sprintf('Responsibility penalty: %.12g%%',100*s.responsibilityPenalty);
@@ -41,20 +44,23 @@ function lines = ecomaxx_score_lines(attempt)
                 units = {'kWh','L','kg CO2e'};
                 values = [d.energyKWh d.directWaterL d.transportCarbonKgCO2e];
                 limits = c.moderateTierMax([1 2 4]);
+                comparisons = cell(1,3);
                 for k = 1:3
                     met = values(k) <= limits(k)+c.tolerance;
-                    lines{end+1} = sprintf('%s: %.12g %s (limit %g %s, %s)', ...
+                    comparisons{k} = sprintf('%s: %.12g %s (limit %g %s, %s)', ...
                         names{k},values(k),units{k},limits(k),units{k},lower(status{1+met}));
                 end
         end
         if attempt.day ~= 6
-            lines{end+1} = ['Actual: ' actual];
+            comparisons = {['Actual: ' actual]};
         end
+        lines = [lines comparisons];
         if s.passed
             lines{end+1} = sprintf('All required actions and responsibilities complete. Daily minimum: %g points.',c.minimumScore);
         end
         if s.score < c.minimumScore-c.tolerance
-            lines{end+1} = sprintf('Below the daily minimum of %g points.',c.minimumScore);
+            minimumWarning = sprintf('Below the daily minimum of %g points.',c.minimumScore);
+            lines{end+1} = minimumWarning;
         end
         if ~d.requiredActionsPresent
             required = {'shower','breakfast','commute_out','class','lunch','commute_return','dinner'};

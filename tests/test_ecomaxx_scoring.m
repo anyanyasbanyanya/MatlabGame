@@ -9,6 +9,7 @@ function test_ecomaxx_scoring()
         assert(~any(strcmp(ecomaxx_score_lines(a),'Next time')));
     end
 
+    checkDashboard(a);
     checkPenalties(c);
     checkProfiles();
     c = ecomaxx_report_history();
@@ -26,10 +27,24 @@ function test_ecomaxx_scoring()
     expected = [28.39832585012087 793.5681081081082 7981.5 35.059362925060434 ...
         14.199162925060435 19.3002 1.56];
     assert(t.days == 7 && t.dataComplete && all(abs(actual-expected) < 1e-8));
+    weekly = ecomaxx_dashboard_data(r);
+    profiles = eco_reference();
+    typical = profiles(2);
+    benchmark = 7 * [typical.energyKWh typical.directWaterL typical.lifecycleWaterL typical.carbonKgCO2e];
+    assert(isequal(weekly.typical,benchmark) && isequal(weekly.values,actual(1:4)));
+    assert(isequal(weekly.fractions,actual(1:4)./benchmark) && ~any(weekly.above));
+    assert(strcmp(weekly.score,'87.14 / 100') && weekly.fraction == r.score/100);
+    above = r;
+    above.weeklyTotals.energyKWh = 1.1 * benchmark(1);
+    weekly = ecomaxx_dashboard_data(above);
+    assert(weekly.above(1) && weekly.fractions(1) == 1 && weekly.values(1) > benchmark(1));
     assert(isequaln(r,ecomaxx_campaign_report(c.history)));
     partial = ecomaxx_campaign_report(c.history(1:end-1));
     assert(~partial.completed && isempty(partial.weeklyTotals) && isnan(partial.score));
 
+    weekly = ecomaxx_dashboard_data(partial);
+    assert(strcmp(weekly.score,'Pending') && isnan(weekly.fraction));
+    assert(all(isnan(weekly.fractions)) && all(isnan(weekly.typical)));
     before = c;
     charts = ecomaxx_chart_data(c.history,r);
     assert(isequal(charts(:,5),r.bestScores(:)));
@@ -37,6 +52,16 @@ function test_ecomaxx_scoring()
         attempt = c.history([c.history.attemptId] == r.attemptIds(day));
         guide = ecomaxx_daily_guide(attempt);
         assert(isequal(charts(day,1:4),guide.values));
+        view = ecomaxx_dashboard_data(attempt,guide);
+        assert(strcmp(view.description,attempt.evaluation.targetDescription));
+        [lines,comparisons] = ecomaxx_score_lines(attempt);
+        assert(all(ismember(comparisons,lines)));
+        if day == 6
+            assert(numel(comparisons) == 3 && all(view.fractions == 1) && ~any(view.above));
+            assert(all(strncmp(comparisons,{'Electricity','Direct water','Transport carbon'},10)));
+        else
+            assert(isscalar(comparisons) && strncmp(comparisons{1},'Actual:',7));
+        end
     end
     pending = ecomaxx_chart_data(c.history(1:end-1),partial);
     assert(isequal(pending(1:6,:),charts(1:6,:)) && all(isnan(pending(7,:))));
@@ -54,6 +79,33 @@ function test_ecomaxx_scoring()
     disp('Campaign scoring, normal route, replay selection and weekly totals passed.');
 end
 
+function checkDashboard(a)
+    guide = ecomaxx_daily_guide(a);
+    view = ecomaxx_dashboard_data(a,guide);
+    assert(strcmp(view.score,'100 / 100') && view.fraction == 1);
+    assert(strcmp(view.outcome,'Passed') && strcmp(view.rank,'Gold   |   Star earned'));
+    assert(strcmp(view.penalty,'0%') && ~view.incomplete);
+    guide.values = view.typical .* [0 .5 1 1.1];
+    a.evaluation.score = 87.424;
+    view = ecomaxx_dashboard_data(a,guide);
+    assert(strcmp(view.score,'87.42 / 100') && view.fraction == a.evaluation.score/100);
+    assert(isequal(view.fractions,[0 .5 1 1]) && isequal(view.above,logical([0 0 0 1])));
+
+    guide.values(1:2) = [Inf NaN];
+    a.evaluation = eco_score(a.footprint,1,true);
+    view = ecomaxx_dashboard_data(a,guide);
+    assert(all(isnan(view.fractions(1:2))) && ~any(view.above(1:2)));
+    assert(strcmp(view.penalty,'Unavailable'));
+    a.footprint = struct('dataComplete',false);
+    a.evaluation = eco_score(a.footprint,1,true,0);
+    view = ecomaxx_dashboard_data(a,ecomaxx_daily_guide(a));
+    assert(strcmp(view.target,'Target unavailable') && isnan(view.fraction));
+    assert(strcmp(view.environmental,'Unavailable') && strcmp(view.penalty,'Unavailable'));
+    a = rmfield(a,{'evaluation','footprint'});
+    view = ecomaxx_dashboard_data(a,ecomaxx_daily_guide(a));
+    assert(strcmp(view.score,'Unavailable') && all(isnan(view.fractions)));
+end
+
 function checkPenalties(c)
     % Replay a successful day and go straight to bed.
     [c,state] = ecomaxx_campaign_state('start',c,1);
@@ -62,6 +114,9 @@ function checkPenalties(c)
     assert(s.environmentalScore == 100 && s.missingCount == 6);
     assert(abs(s.responsibilityPenalty-0.9) < 1e-9 && abs(a.sustainabilityScore-10) < 1e-9);
     assert(~s.passed && ~s.star && ~s.targetMet && strcmp(s.rank,'Below passing score'));
+    view = ecomaxx_dashboard_data(a,ecomaxx_daily_guide(a));
+    assert(view.incomplete && view.actionsMissing && strcmp(view.penalty,'-90%'));
+    assert(strcmp(view.outcome,'Retry') && strcmp(view.environmental,'100 / 100'));
     report = ecomaxx_campaign_report(replay.history);
     assert(report.bestAttemptIndex(1) == 1 && report.bestScores(1) == 100);
     lines = ecomaxx_score_lines(a);
@@ -164,6 +219,10 @@ function checkProfiles()
             assert(a.mandatorySatisfied && a.footprint.requiredActionsPresent);
             assert(abs(a.evaluation.score-scores(profile)) < 1e-8);
             assert(a.evaluation.passed == success && a.evaluation.star == (profile == 1));
+            if day == 1 && profile == 3
+                view = ecomaxx_dashboard_data(a,ecomaxx_daily_guide(a));
+                assert(strcmp(view.score,'0 / 100') && view.fraction == 0 && all(view.above));
+            end
             assert(branch.completed(day) == success);
             if day < 7, assert(branch.unlocked(day+1) == success); end
         end

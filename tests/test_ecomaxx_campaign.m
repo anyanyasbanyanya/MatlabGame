@@ -12,9 +12,30 @@ function test_ecomaxx_campaign()
     assert(isequal(find(campaign.unlocked), 1) && ~any(campaign.completed));
     assert(~any(campaign.attemptCounts) && isempty(campaign.history));
     assert(campaign.developerMode && ~campaign.developerCompleted);
-    assertRejected(campaign, 2, 'Ecomaxx:LockedDay');
+    normal = ecomaxx_campaign_state('new',false);
+    for n = 1:7
+        if n > 1, assertRejected(normal,n,'Ecomaxx:LockedDay'); end
+        [direct,daily] = ecomaxx_campaign_state('start',campaign,n);
+        assertFresh(daily,days(n));
+        assert(~any(direct.completed) && isempty(direct.history));
+        assert(isequal(direct.attemptCounts,double((1:7) == n)));
+        assert(isequal(find(direct.unlocked),1) && ~direct.developerCompleted);
+        abandoned = ecomaxx_campaign_state('abandon',direct,daily.attemptId);
+        assert(isempty(abandoned.history) && abandoned.attemptCounts(n) == 1);
+    end
+    % Day 7 alone cannot earn a weekly result, even after a successful retry.
+    [direct,failed] = ecomaxx_campaign_state('finish',direct,ecomaxx_finish_day(daily,true));
+    assert(~failed.evaluation.passed && ~failed.developerPassed && ~any(direct.completed));
+    assert(navigate(direct,failed,{'Retry Day'},0) == 7);
+    [direct,daily] = ecomaxx_campaign_state('start',direct,7);
+    [direct,success] = ecomaxx_campaign_state('finish',direct,ecomaxx_finish_day(playRoutine(daily),true));
+    assert(isequal(find(direct.completed),7) && ~direct.developerCompleted);
+    assert(isequal([direct.history.attemptId],[1 2]) && direct.attemptCounts(7) == 2);
+    assert(navigate(direct,success,{'Replay Day'},0) == 7);
+    report = ecomaxx_campaign_report(direct.history);
+    assert(~report.completed && isnan(report.score) && isempty(report.weeklyTotals));
 
-    % An early finish is recorded once and leaves the next day locked.
+    % An early finish is recorded once without earning an unlock.
     [campaign, daily] = ecomaxx_campaign_state('start', campaign, 1);
     assertFresh(daily, days(1));
     assertRejected(campaign, 1, 'Ecomaxx:ActiveAttempt');
@@ -184,7 +205,8 @@ function day = navigate(campaign, attempt, responses, expectedReports)
         if ~attempt.evaluation.passed
             expected = {'Retry Day', 'Campaign Menu'};
         elseif attempt.day == numel(campaign.days)
-            expected = {'Weekly Report', 'Replay Day', 'Campaign Menu'};
+            expected = {'Replay Day', 'Campaign Menu'};
+            if all(campaign.completed), expected = [{'Weekly Report'}, expected]; end
         else
             expected = {'Next Day', 'Replay Day', 'Campaign Menu'};
         end
