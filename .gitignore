@@ -4,3 +4,6 @@
 *.autosave
 *.slxc
 *.mex*
+
+# Local MATLAB Compiler output
+/build/

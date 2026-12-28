@@ -1,6 +1,8 @@
 function ecomaxx_game()
-    projectPath = fileparts(mfilename('fullpath'));
-    addpath(fullfile(projectPath, 'locations'));
+    if ~isdeployed
+        projectPath = fileparts(mfilename('fullpath'));
+        addpath(fullfile(projectPath, 'locations'));
+    end
     normalCampaign = [];
     developerCampaign = [];
 

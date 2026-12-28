@@ -74,3 +74,58 @@ disp({products.Name})
 Optional independent check from a terminal in a disposable copy of the root
 with Python 3 installed: `python3 engineering/tests/check_reference.py`.
 This regenerates three CSV files. Compare them with the originals.
+
+## Windows standalone build
+
+Use Windows 11 x64 with MATLAB R2025b and licensed MATLAB Compiler.
+Open the project root in MATLAB and run the following in a fresh session.
+
+```matlab
+root = pwd;
+results = build_ecomaxx();
+exe = fullfile(root,'build','application','Ecomaxx.exe');
+disp(exe)
+winopen(fileparts(exe))
+```
+
+Double-click Ecomaxx.exe in Explorer. To check a different working directory,
+open PowerShell in the executable folder and run
+
+```powershell
+$exe = (Resolve-Path .\Ecomaxx.exe).Path
+Set-Location $env:TEMP
+Start-Process -FilePath $exe -WorkingDirectory $env:TEMP
+```
+
+The build includes the four map images explicitly. Compiler resolves the
+game, location, model and private function calls from the build paths.
+Reference profiles are calculated in MATLAB. The CSVs are test data.
+
+### Distribute with MATLAB Runtime
+
+Keep the MATLAB build session open. Create the smaller online installer with
+
+```matlab
+compiler.package.installer(results,'InstallerName','EcomaxxSetup', ...
+    'RuntimeDelivery','web','OutputDir',fullfile(root,'build','online'));
+```
+
+For offline installation, first download the Windows x64 MATLAB Runtime
+R2025b installer on the build computer using `compiler.runtime.download`.
+Keep the download intact. Then run
+
+```matlab
+compiler.package.installer(results,'InstallerName','EcomaxxOfflineSetup', ...
+    'RuntimeDelivery','installer','OutputDir',fullfile(root,'build','offline'));
+```
+
+Copy the resulting installer from the selected output directory to a clean
+Windows x64 computer without MATLAB. Run setup and allow it to install the
+matching R2025b Runtime. The web installer needs internet during setup.
+Test the offline installer with networking disabled on a fresh machine or VM
+snapshot. Launch the installed game without the source tree or MATLAB license.
+
+Check both modes, complete the Day 1 route above through all four maps,
+inspect daily results and charts, and close and reopen the game. For the
+weekly dashboard, pass all seven days in one session and open Weekly Report
+and View charts. The MATLAB demonstration fixture is excluded from the build.
