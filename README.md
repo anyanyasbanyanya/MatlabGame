@@ -129,3 +129,79 @@ Check both modes, complete the Day 1 route above through all four maps,
 inspect daily results and charts, and close and reopen the game. For the
 weekly dashboard, pass all seven days in one session and open Weekly Report
 and View charts. The MATLAB demonstration fixture is excluded from the build.
+
+## Portable Windows build with GNU Octave
+
+This option runs the same game sources using a bundled interpreter. The
+native x64 Ecomaxx.exe launcher waits for the Qt process to exit. There is
+no MATLAB Compiler step. The preparation kit alone is incomplete until
+the Windows runtime is added.
+
+### Check the Windows runtime first
+
+1. From https://octave.org/download follow the Windows links to the
+   [GNU archive](https://ftp.gnu.org/gnu/octave/windows/). Look for the
+   **9.4.0 Windows x64 portable ZIP or 7z**. This pins the interpreter
+   version tested on Linux. Windows Qt, fonts, packaging and graphics drivers
+   still need verification. Use a clean extraction outside the project,
+   for example `C:\Octave94`. Pass the folder directly containing
+   `mingw64`. Keep all files, notices and subdirectories intact.
+2. Follow the distribution README for any required first-run initialization.
+   Use the included Octave desktop launcher for this manual test. In the
+   command window, set the path below to the extracted project root.
+
+```matlab
+cd('C:\Ecomaxx Kit')
+disp(version)
+disp(available_graphics_toolkits())
+graphics_toolkit('qt')
+ecomaxx_game
+```
+
+3. Complete the Day 1 route above. Exit and optionally run the weekly
+   demonstration in Octave. Then close Octave. From PowerShell in the
+   project root run the direct-process smoke test below. Adjust the runtime
+   path to your extraction.
+
+```powershell
+powershell.exe -NoProfile -File .\portable\package.ps1 -Runtime 'C:\Octave94' -SmokeTest
+```
+
+The script checks for `mingw64\bin\octave-gui.exe`, tests version 9.4.0,
+creates a Qt figure and control and checks that the process completed the
+probe. The direct invocation uses `--no-gui --quiet --no-history --norc`
+with `--eval "graphics_toolkit('qt'); ecomaxx_game();"`. This skips the
+IDE while retaining Qt. These Windows paths and flags must pass the probe
+and interactive test on the actual archive. If they fail, stop and record
+the error and actual bin directory listing.
+
+### Package after both smoke tests pass
+
+The kit includes `portable\Ecomaxx.exe`. For a Git checkout without that file,
+put x64 MinGW-w64 GCC on the build machine's PATH. The script will compile
+the launcher. To rebuild it explicitly from source use
+
+```powershell
+gcc -Os -s -municode -mwindows -static '-Wl,--no-insert-timestamp' .\portable\launcher.c -o .\portable\Ecomaxx.exe
+```
+
+Run the following from the project root. Use a new destination on each run.
+
+```powershell
+powershell.exe -NoProfile -File .\portable\package.ps1 -Runtime 'C:\Octave94' -Destination 'C:\Portable Test\Ecomaxx'
+Set-Location $env:TEMP
+Start-Process -FilePath 'C:\Portable Test\Ecomaxx\Ecomaxx.exe' -WorkingDirectory $env:TEMP -Wait
+```
+
+On a clean offline Windows x64 machine test the complete folder after moving
+it to a different path with spaces. Double-click Ecomaxx.exe. Confirm both
+modes, arrow keys and WASD, E/L/T/P/Esc, developer F1–F4, all four maps,
+Day 1 results, charts, replay, Day 2 unlock and normal exit with no lingering
+process. Check the weekly report after seven passes. The test fixture stays
+outside the portable application. No compiler, MATLAB, Python or separately
+installed Octave should be needed by players.
+
+Keep paths short. A signed executable is not provided. Before redistribution
+review `portable/NOTICE.txt`, retain all runtime licenses and provide the
+corresponding source required by those licenses. Archive the whole tested
+Ecomaxx folder, including its runtime, game and licenses directories.

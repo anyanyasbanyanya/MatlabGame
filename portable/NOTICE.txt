@@ -1,0 +1,8 @@
+Ecomaxx runs its MATLAB-language sources with a bundled GNU Octave interpreter.
+GNU Octave is free software under the GNU GPL version 3 or later.
+See https://octave.org and the included runtime tree for license texts,
+copyright notices and third-party component terms, including Qt.
+Keep the complete runtime and its notices together. Before sharing binaries,
+supply corresponding source for the exact distributed Octave build and any
+other components requiring it, including build scripts and patches, under
+their applicable licenses. This notice alone does not provide that source.

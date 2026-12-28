@@ -1,4 +1,7 @@
 function showDetails(parent,lines)
+    if exist('OCTAVE_VERSION','builtin')
+        lines = strrep(lines,'|','-');
+    end
     viewer = dialog('Name','Detailed results','Position',[0 0 640 490]);
     movegui(viewer,'center');
     detail = uicontrol(viewer,'Style','edit','Max',2,'Min',0,'Enable','inactive', ...

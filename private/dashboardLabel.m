@@ -1,4 +1,7 @@
 function dashboardLabel(parent,position,caption,sizePx,color,alignment,weight)
+    if exist('OCTAVE_VERSION','builtin')
+        caption = strrep(caption,'|','-'); % Qt splits labels at vertical bars.
+    end
     if isgraphics(parent,'figure')
         background = get(parent,'Color');
     else
