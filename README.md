@@ -167,7 +167,9 @@ ecomaxx_game
 powershell.exe -NoProfile -File .\portable\package.ps1 -Runtime 'C:\Octave94' -SmokeTest
 ```
 
-The script checks for `mingw64\bin\octave-gui.exe`, tests version 9.4.0,
+The script checks for `mingw64\bin\octave-gui.exe`, locates the runtime's
+`platforms\qwindows.dll`, configures Octave and Qt for the child process,
+tests version 9.4.0,
 creates a Qt figure and control and checks that the process completed the
 probe. The direct invocation uses `--no-gui --quiet --no-history --norc`
 with `--eval "graphics_toolkit('qt'); ecomaxx_game();"`. This skips the
@@ -185,7 +187,10 @@ the launcher. To rebuild it explicitly from source use
 gcc -Os -s -municode -mwindows -static '-Wl,--no-insert-timestamp' .\portable\launcher.c -o .\portable\Ecomaxx.exe
 ```
 
-Run the following from the project root. Use a new destination on each run.
+Run the following from the project root. Omitting `-Destination` uses
+`build\Ecomaxx` under the project root. Use a new destination on each run.
+Keep the generated `qt.ini` beside Ecomaxx.exe when copying the distribution.
+It records the Qt directories relative to the bundled runtime.
 
 ```powershell
 powershell.exe -NoProfile -File .\portable\package.ps1 -Runtime 'C:\Octave94' -Destination 'C:\Portable Test\Ecomaxx'
