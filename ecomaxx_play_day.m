@@ -82,6 +82,10 @@ function state = ecomaxx_play_day(state)
         if moved
             playerState = nextState;
             positionPlayer();
+
+            if exist('OCTAVE_VERSION','builtin')
+                drawnow('expose');
+            end
         end
     end
 
