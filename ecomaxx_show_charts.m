@@ -27,9 +27,20 @@ function ecomaxx_show_charts(parent, attempts, report)
                 if k == 5, ylim(ax,[0 100]); end
             else
                 ax = subplot(2,2,k,'Parent',viewer);
-                bars = bar(ax,1:4,values(:,k),'FaceColor','flat');
-                bars.CData = colors;
+                if exist('OCTAVE_VERSION','builtin')
+                    hold(ax,'on');
+                    for n = 1:4
+                        bar(ax,n,values(n,k),'FaceColor',colors(n,:));
+                    end
+                else
+                    bars = bar(ax,1:4,values(:,k),'FaceColor','flat');
+                    bars.CData = colors;
+                end
                 set(ax,'XTick',1:4,'XTickLabel',{'Eco','Typical','High','Player'});
+            end
+            if weekly && exist('OCTAVE_VERSION','builtin')
+                pos = get(ax,'Position');
+                set(ax,'Position',pos + [0 .025 0 -.035]);
             end
             % Keep white ticks outside the white plotting area.
             set(ax,'Color','white','XColor','white','YColor','white','TickDir','out', ...
@@ -37,7 +48,12 @@ function ecomaxx_show_charts(parent, attempts, report)
             title(ax,labels{k},'Color','white');
             ylabel(ax,units{k},'Color','white');
         end
-        sgtitle(viewer,heading,'Interpreter','none','Color','white');
+        if exist('OCTAVE_VERSION','builtin')
+            uicontrol(viewer,'Style','text','Units','normalized','Position',[0 .95 1 .05], ...
+                'String',heading,'ForegroundColor','white','BackgroundColor',get(viewer,'Color'));
+        else
+            sgtitle(viewer,heading,'Interpreter','none','Color','white');
+        end
         set(viewer,'WindowStyle','modal','Visible','on');
         uiwait(viewer);
     end

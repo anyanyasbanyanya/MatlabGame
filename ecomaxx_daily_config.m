@@ -1,7 +1,9 @@
 function config = ecomaxx_daily_config()
     % Routine slots keep their game IDs independently of engineering choices.
-    projectPath = fileparts(mfilename('fullpath'));
-    addpath(fullfile(projectPath, 'engineering', 'models'));
+    if ~isdeployed
+        projectPath = fileparts(mfilename('fullpath'));
+        addpath(fullfile(projectPath, 'engineering', 'models'));
+    end
     config.development = true;
     config.deadline = 9 * 60;
     config.cutoff = 26 * 60;

@@ -4,40 +4,56 @@ function overlays = ecomaxx_render_map(ax, map)
         rgb = imread(asset);
         image(ax, 'CData', rgb);
         axis(ax, [0.5 size(rgb,2)+0.5 0.5 size(rgb,1)+0.5]);
-        ax.YDir = 'reverse';
-        ax.DataAspectRatio = [1 1 1];
+        set(ax,'YDir','reverse','DataAspectRatio',[1 1 1]);
         overlays = [];
         return
     end
     [height, width] = size(map.floorMap);
     axis(ax, [0 width 0 height]);
-    ax.YDir = 'reverse';
-    ax.DataAspectRatio = [1 1 1];
+    set(ax,'YDir','reverse','DataAspectRatio',[1 1 1]);
     overlays.foreground = [];
     if isfile(asset)
         [rgb, ~, alpha] = imread(asset);
         % Image XData/YData locate pixel centers, not outside edges.
         dx = width / size(rgb, 2);
         dy = height / size(rgb, 1);
-        ax.DataAspectRatio = [dx/dy 1 1];
+        set(ax,'DataAspectRatio',[dx/dy 1 1]);
         background = image(ax, 'XData', [dx/2, width-dx/2], ...
             'YData', [dy/2, height-dy/2], 'CData', rgb);
+        octave = exist('OCTAVE_VERSION','builtin');
+        if octave && ~isempty(alpha)
+            % Qt ignores image AlphaData. Composite against the black map background.
+            rgb = uint8(double(rgb) .* (double(alpha) / double(intmax(class(alpha)))));
+            set(background,'CData',rgb);
+        end
         if strcmp(map.artwork, 'apartmentPXL.png')
             % The sofa crest projects up to 15 pixels into the otherwise clear
             % lane above it. Keep those painted pixels visible over the player.
-            crest = false(size(rgb, 1), size(rgb, 2));
-            crest(826:835, 1136:1175) = true;
-            crest(836:840, 1131:1185) = true;
-            overlays.foreground = image(ax, 'XData', background.XData, ...
-                'YData', background.YData, 'CData', rgb, 'AlphaData', double(crest));
+            if octave
+                for k = 1:2
+                    if k == 1
+                        rows = 826:835; cols = 1136:1175;
+                    else
+                        rows = 836:840; cols = 1131:1185;
+                    end
+                    overlays.foreground(k) = image(ax,'XData',(cols([1 end])-.5)*dx, ...
+                        'YData',(rows([1 end])-.5)*dy,'CData',rgb(rows,cols,:));
+                end
+            else
+                crest = false(size(rgb, 1), size(rgb, 2));
+                crest(826:835, 1136:1175) = true;
+                crest(836:840, 1131:1185) = true;
+                overlays.foreground = image(ax, 'XData', get(background,'XData'), ...
+                    'YData', get(background,'YData'), 'CData', rgb, 'AlphaData', double(crest));
+            end
         end
-        if ~isempty(alpha)
-            background.AlphaData = double(alpha) / double(intmax(class(alpha)));
+        if ~octave && ~isempty(alpha)
+            set(background,'AlphaData',double(alpha) / double(intmax(class(alpha))));
         end
     else
         drawFallback(ax, map);
     end
-    ax.Color = [0 0 0];
+    set(ax,'Color',[0 0 0]);
 
     ids = ecomaxx_ids();
     i = ids.interaction;
@@ -72,6 +88,13 @@ end
 
 function h = maskImage(ax, mask, color)
     [height, width] = size(mask);
+    if exist('OCTAVE_VERSION','builtin')
+        [r,c] = find(mask);
+        h = patch(ax,c.' + [-1;0;0;-1],r.' + [-1;-1;0;0],color/255, ...
+            'EdgeColor','none','FaceAlpha',0.4,'Visible','off');
+        set(h,'ZData',ones(size(get(h,'XData'))));
+        return
+    end
     rgb = repmat(reshape(uint8(color), 1, 1, 3), height, width);
     h = image(ax, 'XData', [0.5 width-0.5], 'YData', [0.5 height-0.5], ...
         'CData', rgb, 'AlphaData', 0.4 * double(mask), 'Visible', 'off');

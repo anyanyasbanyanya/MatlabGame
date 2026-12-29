@@ -4,3 +4,10 @@
 *.autosave
 *.slxc
 *.mex*
+
+# Local MATLAB Compiler output
+/build/
+
+# Local Octave sessions and prebuilt launcher
+octave-workspace
+/portable/Ecomaxx.exe

@@ -21,7 +21,9 @@ def close(a,b):
     assert isclose(a,b,abs_tol=1e-8,rel_tol=0), (a,b)
 def csvfile(name,header,rows):
     with (out / name).open("w",newline="") as f:
-        writer=csv.writer(f);writer.writerow(header);writer.writerows(rows)
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(header)
+        writer.writerows(rows)
 meals=[]
 for i,(name,g,s,o,p) in enumerate(recipes,1):
     e=1.5*s/60+1.2*o/60
