@@ -1,0 +1,31 @@
+Ecomaxx | Maps and daily routine
+
+Map layout
+The location definitions in locations/ pair images in assets/maps/ with
+floorMap, objectMap, collisionMap and interactionMap. ecomaxx_ids.m defines
+separate numeric IDs for each layer. A true collision cell blocks movement.
+The apartment uses 24 rows and 32 columns of 60 pixels each, indexed from
+the top left. The bedroom spawn is (8, 9) and the door is at (22, 30).
+The sofa foreground mask preserves the overlap with the lane above it.
+
+Movement and interaction
+ecomaxx_move_player checks walkability. E selects a nearby target, with a
+picker when several are available. The university overview uses a menu.
+Developer mode enables F1 normal, F2 grid, F3 collision and F4 interaction
+views on walkable maps. The game keeps separate campaigns in memory.
+
+Daily state
+ecomaxx_daily_config defines the six responsibilities and routine slots.
+Starting at 07:00, shower and eat breakfast, travel to university by 09:00
+inclusive, attend class, eat lunch, return home and have dinner. The day
+cuts off at 26:00. Use the bed to confirm completion. See CAMPAIGN.md.
+
+ecomaxx_process_activity commits accepted choices to the clock and log.
+Cancellation and rejected choices leave the state unchanged. A journey
+records the selected mode once. The outbound trip sets arrivalMinutes.
+A walk takes 30 minutes, a bus 20 and a car 15. Class takes 60 minutes
+and cafeteria lunch takes 15. Breakfast and dinner include cooking time.
+
+The log feeds the live footprint and daily evaluation. Passive loads
+apply once per day. Developer placeholders cannot validate a footprint.
+See engineering/docs/INTEGRATION.md for the event and scoring contracts.
