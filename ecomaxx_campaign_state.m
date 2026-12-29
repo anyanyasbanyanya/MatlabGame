@@ -1,5 +1,5 @@
 function [campaign, result] = ecomaxx_campaign_state(action, varargin)
-    % In-memory campaign transitions. See CAMPAIGN.md for the interface.
+    % In-memory campaign transitions. See GAMEPLAY.txt for the interface.
     result = [];
     switch action
         case 'new'

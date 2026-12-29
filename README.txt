@@ -5,7 +5,7 @@ complete application and open Ecomaxx.exe. Keep qt.ini, game, runtime,
 licenses and README.txt together. No separate installation is required.
 
 The source archive contains code and assets. See GAMEPLAY.txt for the map
-and daily routine, CAMPAIGN.md for progression and engineering/README.txt
+and daily routine, campaign progression and scoring. See engineering/README.txt
 for model assumptions, references and validation.
 
 Run from source

@@ -1,5 +1,5 @@
 function C = eco_constants()
-% Ecomaxx MVP draft, 2026-12-21. See docs/ENGINEERING.md for provenance.
+% Ecomaxx MVP draft, 2026-12-21. See docs/ENGINEERING.txt for provenance.
 % Single source of numeric model parameters; all new parameters need ME review.
 C.minutesPerDay = 1440;
 C.startMinute = 420;
