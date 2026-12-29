@@ -73,6 +73,11 @@ function state = ecomaxx_play_day(state)
             set(overlays.grid,'Visible',visibility{1 + (mode == 2)});
             set(overlays.collision,'Visible',visibility{1 + (mode == 3)});
             set(overlays.interaction,'Visible',visibility{1 + (mode == 4)});
+
+            if exist('OCTAVE_VERSION','builtin')
+                drawnow('expose');
+            end
+
             return
         end
         if ismember(key, {'up','down','left','right'})
