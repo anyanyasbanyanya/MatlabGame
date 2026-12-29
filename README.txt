@@ -68,7 +68,7 @@ disp('All 17 test entry points passed.');
 
 For Code Analyzer and a runtime product inventory, run the following in MATLAB.
 
-sources = dir(fullfile(pwd,'','*.m'));
+sources = dir(fullfile(pwd,'**','*.m'));
 for k = 1:numel(sources)
     file = fullfile(sources(k).folder,sources(k).name);
     fprintf('\n%s\n',file);
