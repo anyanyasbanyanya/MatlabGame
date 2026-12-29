@@ -1,6 +1,6 @@
 function R = eco_event(kind, choice, location)
 % Convert ONE confirmed normalized action to an engineering result.
-% Does not mutate game state. See docs/INTEGRATION.md for the choice contract.
+% Does not mutate game state. See docs/INTEGRATION.txt for the choice contract.
 if nargin < 3, location='home'; end
 if ~ischar(kind) || ~isrow(kind) || ~ischar(location) || ...
         ~any(strcmp(location,{'home','campus'}))

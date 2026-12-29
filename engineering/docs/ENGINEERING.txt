@@ -1,10 +1,10 @@
-# Engineering specification — review draft v0.1
+Engineering specification — review draft v0.1
 21 December 2026 | ENGI402 | Ecomaxx
 
-## Scope and accounting boundary
+Scope and accounting boundary
 One fictional student, one apartment, one university round trip per day. Environmental totals cover 24 h; the action-based game clock starts 07:00 (420 min), ends no later than 26:00 (1560 min), with university arrival by 09:00 inclusive. Each event advances integer minutes once. Passive loads do not advance the game timer. Food and drink lifecycle water are separate from direct water. Electricity is in kWh; water in L; carbon in kg CO2e. Grid and food factors approximate lifecycle emissions, travel factors approximate direct operational emissions; combined score is a simplified footprint, not comprehensive LCA. Water utility energy, fuel production for transport, vehicle manufacture, non-modelled appliances, milk/sugar/oil/seasonings, campus infrastructure, and hot washing water outside specified activities are excluded; no assertion that these impacts are zero in reality. Cyprus is an illustrative grid geography, not a confirmed island-wide factor. No new experimental measurements are claimed.
 
-## ME1 equations and agreed working parameters
+ME1 equations and agreed working parameters
 
 | Model | Equation | Constants / assumptions |
 |---|---|---|
@@ -21,7 +21,7 @@ One fictional student, one apartment, one university round trip per day. Environ
 
 Retained ME1 submitted power values: LED, microwave, TV, desktop, laptop, kettle plus microwave/TV/desktop standby. No use of the original 15-appliance table for excluded appliances. Stove and oven effective powers, temperature, efficiency, refrigerator profile and washer profile are proposed. Oven effective time includes preheating. Cooking presets represent simulation time, not food safety instructions. The original 5 km trip and 0.25 kg CO2/km car benchmark were changed to preserve the existing 30-min walk time and use an approximately comparable car factor. Transport IDs retained: 1 car, 2 bus, 3 walk. The earlier worse-tier overall rule is replaced by the proposed five-category mean.
 
-## ME2 equations and decisions
+ME2 equations and decisions
 
 | Model | Equation | Constants / assumptions |
 |---|---|---|
@@ -39,7 +39,7 @@ Retained ME1 submitted power values: LED, microwave, TV, desktop, laptop, kettle
 
 The original ME2 reference scenarios (75.7 / 182.91 / 342.3 L and 95/185 L thresholds) described a different scope and must not be used by the revised game. ME2 report and PDF code were reviewed, but this package adapts their equations rather than reproducing the PDF source wholesale; report claims Octave test, not MATLAB verification. Original models' alternate factors are deferred. Historic 5 L bowl, water-to-rice volumes and dry portion masses need validation.
 
-## Meal catalogue
+Meal catalogue
 Each serving is fixed and selected by numeric recipe ID independent of interaction ID. Ingredients and weights appear in data/meal_catalogue.csv and eco_meals.m. Stove/oven use effective powers. Electricity, direct water, food lifecycle water and food carbon are computed from ingredients and recipe. Food preparation energy (campus allocation or apartment) is included in total E; never separately log a second cooking event for the same meal. Dishwashing is a separate action. A standalone stove/oven event represents additional heating unrelated to meal presets. A cafeteria lunch takes 15 game minutes irrespective of preparation time because it is prepared offscreen; same allocated per-serving values as home. No claim these are dietary recommendations or nutritionally equivalent.
 
 | Recipe ID | Ingredients (g) | Stove min | Oven min | Home time min |
@@ -53,7 +53,7 @@ Each serving is fixed and selected by numeric recipe ID independent of interacti
 
 All cooking/eating times are provisional game parameters. Meal carbon = food lifecycle + grid factor x meal electricity. At daily aggregation, add **only food carbon** to total grid carbon, not meal total carbon.
 
-## Daily aggregation and scoring
+Daily aggregation and scoring
 Sum one record per confirmed action. Add fridge and lighting once, residual standby once per device, toilet baseline top-up only if fewer than four flushes. Unknown/pending events require explicit incomplete status (no passing score). Scope excludes water supply emissions. D.carbonKgCO2e = D.energyKWh x 0.50 + D.transportCarbonKgCO2e + D.foodCarbonKgCO2e. Food carbon includes black tea/coffee ingredient carbon. D.controllableApplianceKWh = daily energy - refrigerator - lighting - shower heating (includes residual standby, cooking and campus allocated energy).
 
 Five equally weighted categories E, direct water, lifecycle water, transport carbon, dietary carbon. Score curve: 100 at/below low reference L, 70 at typical M, 0 at/above high H; linear between anchors, clamped to [0,100]. Anchors recalculated via eco_reference (never round internally). Overall score = mean of five. Electricity carbon not scored separately, to avoid rewarding the same electricity saving twice; combined carbon is descriptive. Rounded descriptive thresholds:
@@ -80,7 +80,7 @@ Ranks Bronze 60–<75, Silver 75–<90, Gold >=90; one optional star per day for
 
 Reference definitions: low breakfast eggs, lunch pasta, dinner sandwich, walk both ways, shower 5, no TV/PC/laptop/microwave/washer, one minimum tea, 1 basin wash, 2 one-minute sink events, four toilet flushes. Typical sandwich/chicken-rice/pasta, bus both ways, shower 10, TV/PC 60 each, laptop 30 of class, microwave 3, two typical-fill teas, 1 tap-off wash, 2 two-minute sink events, four flushes. High sandwich/burger/baked potato, car both ways, shower 20, TV/PC 120 each, laptop 60, microwave 5, three full-kettle teas, washer 1, running-tap wash, 2 three-minute sink events, four flushes. All use 60-min class, daily passive loads. Model options for all three have time budget within game; live clock/attendance still must be tested. CSV gives independent expected outputs.
 
-## Sources and evidence register
+Sources and evidence register
 - Original files supplied by team: me1_energy_carbon(1).m (power/standby and initial transport/tiers); ME2_Water_Lifecycle_Models_Summarized_BW-1.pdf (flow, cooking, drinks, WFN factors, measurement limitations), me2 water models-1.pdf (printed code); ECOMAXX_ME1_Week5_Instructions.pdf; Ecomaxx Project Rebrand & Architecture Specification.pdf; Ecomaxx_ME1_ME2_SE2_Context_Handoff.docx; SE2_Integration_Instructions.pdf; supervisor eight-week schedule.
 - Refrigerator benchmark: EU EPREL Electrolux LNA6LE14S, 203 kWh/year (215 L): https://eprel.ec.europa.eu/screen/product/refrigeratingappliances2019/2629435 ; Haier 216 kWh: https://eprel.ec.europa.eu/screen/product/refrigeratingappliances2019/2568428 . 200 is a proposed rounded value, not market mean.
 - Washer: EU EPREL Powerpoint P35149SKW-A, 0.494 kWh and 45 L weighted eco 40-60, half load 2:54: https://eprel.ec.europa.eu/screen/product/washingmachines2019/2040766 . Representative values, not same-load measured triple.

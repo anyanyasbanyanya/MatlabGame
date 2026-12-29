@@ -1,0 +1,65 @@
+Ecomaxx | Activity and engineering integration
+
+ecomaxx_ids defines map interactions. Negative IDs in ecomaxx_daily_config
+represent routine slots. The interaction selects the action to record.
+
+Home interaction     Recorded effect
+ 1  Refrigerator     Passive energy only
+ 2  Stove            Meal recipe, no-heat preparation or kettle selection
+ 3  Bathroom sink    sink
+ 4  Shower           shower
+ 5  Washing machine  washer
+ 6  Television       tv
+ 7  Lamp             Reserved, lighting is passive
+ 8  Bed              Finish confirmation
+ 9  Computer         computer
+10  Toilet           toilet
+11  Microwave        microwave
+12  Oven             Meal recipe including oven energy
+13  Entrance         Navigation
+14  Kitchen sink     dishwashing
+15  Kettle           kettle via the stove menu
+
+Street and campus interactions
+16 Home, 17 taxi, 18 bus, 19 crossing, 20 class, 21 lunch, 22 exit.
+Navigation does not duplicate the impact of a confirmed journey or meal.
+
+Routine slot         Kind             Location
+-1 Breakfast         breakfast        home
+-2 Outbound travel   commute_out      home
+-3 Class             class            campus
+-4 Lunch             lunch            campus
+-5 Return travel     commute_return   campus
+-6 Dinner            dinner           home
+
+Choices and timing
+eco_options(kind,location) supplies label, choice and durationMinutes.
+eco_event(kind,choice,location) uses the canonical choice, independent
+of display order. Recipes use IDs 1–6. Car, bus and walking use 1, 2 and
+3 respectively. Dishwashing uses 1–3. Kettle accepts [drinkID fillID]
+with tea or coffee (1 or 2) and fill 1–3. Washer and toilet use 1.
+Shower, microwave, TV, computer and sink use minutes. Class uses laptop
+minutes (0, 30 or 60) within a 60-minute class. Campus lunch takes 15
+minutes with allocated meal impacts. Cooking is counted once per recipe.
+
+ecomaxx_process_activity commits accepted actions to the clock and log.
+Cancellations, invalid choices and cutoff rejections add no event or time.
+The game owns the 07:00–26:00 clock, 09:00 inclusive arrival deadline,
+responsibilities, navigation and bed confirmation.
+
+Results
+D = eco_daily(normalizedConfirmedEvents, allMapped)
+S = eco_score(D, campaignDay, responsibilitiesComplete, missingCount)
+F = eco_feedback(D)
+
+Daily aggregation recomputes impacts from kind, choice, location and
+durationMinutes. Passive loads cover 24 hours without advancing the clock.
+Unknown, placeholder or invalid impact records prevent complete scoring.
+Unavailable results retain NaN. Scores use unrounded data.
+
+Plots separate energyKWh, directWaterL, lifecycleWaterL and carbonKgCO2e.
+Carbon combines electricityCarbonKgCO2e, transportCarbonKgCO2e and
+foodCarbonKgCO2e. eco_reference supplies comparison profiles. eco_period
+aggregates repeated or varied days for analysis. eco_campaign_summary
+selects the best successful attempt per day from recorded history.
+The campaign retains failed finishes and manages retries and unlocks.
